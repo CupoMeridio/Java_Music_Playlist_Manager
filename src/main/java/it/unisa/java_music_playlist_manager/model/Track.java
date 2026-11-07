@@ -67,18 +67,45 @@ public final class Track implements Playable, Subject {
     }
     
     public Track(String title, String author, String album, int duration, String genre, Integer year, String filePath) {
-        this(UUID.randomUUID().toString(), title, author, album, duration, genre, year, filePath, new LinkedHashSet<>(), 0);
+        this(UUID.randomUUID().toString(), title, author, album, duration, genre, year, filePath,
+                new LinkedHashSet<>(), 0);
     }
 
-    public String getTitle() { return title; }
-    public String getAuthor() { return author; }
-    public String getAlbum() { return album; }
-    public String getFilePath() { return filePath; }
-    public int getDuration() { return duration; }
-    public String getGenre() { return genre; }
-    public Integer getYear() { return year; }
-    public int getPlayCount() { return playCount; }
-    public String getId() { return id; }
+    public String getTitle() {
+        return title;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public String getAlbum() {
+        return album;
+    }
+
+    public String getFilePath() {
+        return filePath;
+    }
+
+    public int getDuration() {
+        return duration;
+    }
+
+    public String getGenre() {
+        return genre;
+    }
+
+    public Integer getYear() {
+        return year;
+    }
+
+    public int getPlayCount() {
+        return playCount;
+    }
+
+    public String getId() {
+        return id;
+    }
 
     public void incrementPlayCount() {
         this.playCount++;
@@ -201,8 +228,12 @@ public final class Track implements Playable, Subject {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Track track = (Track) o;
         return Objects.equals(id, track.id);
     }

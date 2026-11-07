@@ -51,7 +51,9 @@ public class LibraryActionsHandler implements ContextMenuManager.ContextMenuActi
 
     @Override
     public void onDeleteTrack(Track selectedTrack) {
-        if (selectedTrack == null) return;
+        if (selectedTrack == null) {
+            return;
+        }
 
         Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
         confirmAlert.setTitle("Conferma eliminazione");
@@ -68,7 +70,9 @@ public class LibraryActionsHandler implements ContextMenuManager.ContextMenuActi
 
     @Override
     public void onAddTrackToPlaylist(Track selectedTrack) {
-        if (selectedTrack == null) return;
+        if (selectedTrack == null) {
+            return;
+        }
         dialogService.openAddTrackToPlaylistDialog(selectedTrack);
     }
 
@@ -82,13 +86,17 @@ public class LibraryActionsHandler implements ContextMenuManager.ContextMenuActi
 
     @Override
     public void onEditPlaylist(Playlist selectedPlaylist) {
-        if (selectedPlaylist == null) return;
+        if (selectedPlaylist == null) {
+            return;
+        }
         dialogService.openEditPlaylistDialog(selectedPlaylist);
     }
 
     @Override
     public void onDeletePlaylist(Playlist selectedPlaylist) {
-        if (selectedPlaylist == null) return;
+        if (selectedPlaylist == null) {
+            return;
+        }
 
         Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
         confirmAlert.setTitle("Conferma eliminazione");

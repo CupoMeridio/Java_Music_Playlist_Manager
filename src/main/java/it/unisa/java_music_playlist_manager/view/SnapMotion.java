@@ -89,20 +89,34 @@ public final class SnapMotion {
         ThemeManager.getInstance().addThemeChangeListener(newTheme -> updateEffect.run());
 
         node.setOnMouseEntered(e -> { 
-            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) return;
+            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) {
+                return;
+            }
             toRest.stop(); 
             toHover.playFromStart(); 
         });
         
         node.setOnMouseExited(e -> {
-            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) return;
-            if (!node.isFocused()) { toHover.stop(); toRest.playFromStart(); }
+            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) {
+                return;
+            }
+            if (!node.isFocused()) {
+                toHover.stop();
+                toRest.playFromStart();
+            }
         });
         
         node.focusedProperty().addListener((obs, was, isNow) -> {
-            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) return;
-            if (isNow) { toRest.stop(); toHover.playFromStart(); }
-            else if (!node.isHover()) { toHover.stop(); toRest.playFromStart(); }
+            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) {
+                return;
+            }
+            if (isNow) {
+                toRest.stop();
+                toHover.playFromStart();
+            } else if (!node.isHover()) {
+                toHover.stop();
+                toRest.playFromStart();
+            }
         });
     }
 }

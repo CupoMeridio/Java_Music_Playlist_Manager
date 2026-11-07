@@ -46,7 +46,9 @@ public class TrackImportController {
         fileChooser.setTitle("Seleziona File Audio");
         File userHome = new File(System.getProperty("user.home"));
         File musicDir = new File(userHome, "Music");
-        if (!musicDir.exists() || !musicDir.isDirectory()) musicDir = new File(userHome, "Musica");
+        if (!musicDir.exists() || !musicDir.isDirectory()) {
+            musicDir = new File(userHome, "Musica");
+        }
         fileChooser.setInitialDirectory((musicDir.exists() && musicDir.isDirectory()) ? musicDir : userHome);
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("File Audio", "*.mp3", "*.wav", "*.m4a"));
         
@@ -61,7 +63,9 @@ public class TrackImportController {
         dirChooser.setTitle("Seleziona Cartella Musicale");
         File userHome = new File(System.getProperty("user.home"));
         File musicDir = new File(userHome, "Music");
-        if (!musicDir.exists() || !musicDir.isDirectory()) musicDir = new File(userHome, "Musica");
+        if (!musicDir.exists() || !musicDir.isDirectory()) {
+            musicDir = new File(userHome, "Musica");
+        }
         dirChooser.setInitialDirectory((musicDir.exists() && musicDir.isDirectory()) ? musicDir : userHome);
         
         File dir = dirChooser.showDialog(ownerWindow);
@@ -83,7 +87,8 @@ public class TrackImportController {
                     Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setTitle("Errore di Lettura");
                     alert.setHeaderText("Impossibile leggere la cartella selezionata");
-                    alert.setContentText("Verifica di avere i permessi necessari o che il percorso sia valido.\n" + e.getMessage());
+                    alert.setContentText("Verifica di avere i permessi necessari o che il percorso sia valido.\n"
+                            + e.getMessage());
                     alert.showAndWait();
                 });
             }
@@ -103,7 +108,8 @@ public class TrackImportController {
         VBox content = new VBox(10, progressLabel, progressBar);
         progressDialog.getDialogPane().setContent(content);
         progressDialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL); // Required to show dialog
-        progressDialog.getDialogPane().lookupButton(ButtonType.CANCEL).setDisable(true); // Disable cancel for simplicity
+        progressDialog.getDialogPane().lookupButton(ButtonType.CANCEL)
+                .setDisable(true); // Disable cancel for simplicity
         
         Task<List<Track>> task = new Task<>() {
             @Override

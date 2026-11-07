@@ -14,10 +14,10 @@ import java.util.UUID;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "@class")
 @JsonSubTypes({
-        @JsonSubTypes.Type(value = ManualPlaylist.class, name = "ManualPlaylist"),
-        @JsonSubTypes.Type(value = AutomaticPlaylistByYear.class, name = "AutomaticPlaylistByYear"),
-        @JsonSubTypes.Type(value = AutomaticPlaylistByTag.class, name = "AutomaticPlaylistByTag"),
-        @JsonSubTypes.Type(value = AutomaticPlaylistByGenre.class, name = "AutomaticPlaylistByGenre")
+    @JsonSubTypes.Type(value = ManualPlaylist.class, name = "ManualPlaylist"),
+    @JsonSubTypes.Type(value = AutomaticPlaylistByYear.class, name = "AutomaticPlaylistByYear"),
+    @JsonSubTypes.Type(value = AutomaticPlaylistByTag.class, name = "AutomaticPlaylistByTag"),
+    @JsonSubTypes.Type(value = AutomaticPlaylistByGenre.class, name = "AutomaticPlaylistByGenre")
 })
 public abstract class Playlist implements Playable {
 
@@ -119,10 +119,12 @@ public abstract class Playlist implements Playable {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         Playlist playlist = (Playlist) o;
         return Objects.equals(id, playlist.id);
     }

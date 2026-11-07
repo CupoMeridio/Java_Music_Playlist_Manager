@@ -141,8 +141,9 @@ public class AddTrackController {
             // Aggiunge i generi custom già presenti in libreria
             Library.getInstance().getTracks().forEach(t -> {
                 String g = t.getGenre();
-                if (g != null && !g.isBlank())
+                if (g != null && !g.isBlank()) {
                     allGenres.add(g);
+                }
             });
             if (addTrackGenreComboBox.getItems() == null) {
                 addTrackGenreComboBox.setItems(javafx.collections.FXCollections.observableArrayList());
@@ -175,8 +176,9 @@ public class AddTrackController {
             resetFields();
         }
 
-        if (addTrackErrorLabel != null)
+        if (addTrackErrorLabel != null) {
             addTrackErrorLabel.setText("");
+        }
 
         // I campi rimangono disabilitati finché non viene selezionato un file audio
         // valido
@@ -192,10 +194,12 @@ public class AddTrackController {
         addTrackGenreComboBox.setValue(null);
         selectedFilePath = null;
         filePathLabel.setText("Nessun file selezionato");
-        if (addTrackErrorLabel != null)
+        if (addTrackErrorLabel != null) {
             addTrackErrorLabel.setText("");
-        if (addTrackTagComboBox != null)
+        }
+        if (addTrackTagComboBox != null) {
             addTrackTagComboBox.getCheckModel().clearChecks();
+        }
     }
 
     /**
@@ -240,13 +244,16 @@ public class AddTrackController {
             } else {
                 // CREAZIONE TRAMITE COMMAND
                 Track track = new Track(title, author, album, extractedDuration, genre, year, selectedFilePath);
-                if (selectedTags != null)
+                if (selectedTags != null) {
                     selectedTags.forEach(t -> {
-                        if (t != null)
+                        if (t != null) {
                             track.addTag(t);
+                        }
                     });
-                if (trackObserver != null)
+                }
+                if (trackObserver != null) {
                     track.attach(trackObserver);
+                }
 
                 Command addCmd = new AddTrackCommand(Library.getInstance(), track);
                 UndoManager.getInstance().executeCommand(addCmd);
@@ -288,8 +295,9 @@ public class AddTrackController {
         if (file != null) {
             selectedFilePath = file.getAbsolutePath();
             filePathLabel.setText(file.getName());
-            if (addTrackErrorLabel != null)
+            if (addTrackErrorLabel != null) {
                 addTrackErrorLabel.setText("");
+            }
             setFieldsDisable(false);
             setLoading(true);
 
@@ -324,8 +332,8 @@ public class AddTrackController {
         addTrackTitleField.setText(lastDot > 0 ? fileName.substring(0, lastDot) : fileName);
 
         new Thread(() -> {
-            it.unisa.java_music_playlist_manager.model.Track extractedTrack = it.unisa.java_music_playlist_manager.services.TrackMetadataExtractor
-                    .extractMetadata(file);
+            Track extractedTrack =
+                    it.unisa.java_music_playlist_manager.services.TrackMetadataExtractor.extractMetadata(file);
 
             // Cattura variabili final per il lambda del Platform.runLater
             final String fTitle = extractedTrack.getTitle();
@@ -431,20 +439,27 @@ public class AddTrackController {
     }
 
     private void setFieldsDisable(boolean disable) {
-        if (addTrackTitleField != null)
+        if (addTrackTitleField != null) {
             addTrackTitleField.setDisable(disable);
-        if (addTrackAuthorField != null)
+        }
+        if (addTrackAuthorField != null) {
             addTrackAuthorField.setDisable(disable);
-        if (addTrackAlbumField != null)
+        }
+        if (addTrackAlbumField != null) {
             addTrackAlbumField.setDisable(disable);
-        if (addTrackGenreComboBox != null)
+        }
+        if (addTrackGenreComboBox != null) {
             addTrackGenreComboBox.setDisable(disable);
-        if (addTrackYearField != null)
+        }
+        if (addTrackYearField != null) {
             addTrackYearField.setDisable(disable);
-        if (addTrackTagComboBox != null)
+        }
+        if (addTrackTagComboBox != null) {
             addTrackTagComboBox.setDisable(disable);
-        if (saveTrackButton != null)
+        }
+        if (saveTrackButton != null) {
             saveTrackButton.setDisable(disable);
+        }
     }
 
     private void setLoading(boolean loading) {
@@ -453,8 +468,9 @@ public class AddTrackController {
                 loadingOverlay.setVisible(loading);
                 loadingOverlay.setManaged(loading);
             }
-            if (saveTrackButton != null)
+            if (saveTrackButton != null) {
                 saveTrackButton.setDisable(loading);
+            }
         });
     }
 

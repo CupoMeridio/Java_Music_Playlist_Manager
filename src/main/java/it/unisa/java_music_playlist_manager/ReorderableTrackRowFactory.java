@@ -117,8 +117,9 @@ public class ReorderableTrackRowFactory implements Callback<TableView<Track>, Ta
         });
 
         row.setOnMousePressed(event -> {
-            if (row.isEmpty() || row.getItem() == null)
+            if (row.isEmpty() || row.getItem() == null) {
                 return;
+            }
             if (event.getButton() == javafx.scene.input.MouseButton.SECONDARY) {
                 tv.getSelectionModel().select(row.getItem());
             }

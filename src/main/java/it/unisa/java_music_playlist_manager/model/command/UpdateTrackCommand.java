@@ -26,7 +26,8 @@ public class UpdateTrackCommand implements Command {
     private final Integer oldYear;
     private final Set<Tag> oldTags;
 
-    public UpdateTrackCommand(Track track, String title, String author, String album, String genre, Integer year, String filePath, List<Tag> tags) {
+    public UpdateTrackCommand(Track track, String title, String author, String album,
+                              String genre, Integer year, String filePath, List<Tag> tags) {
         this.track = track;
 
         this.newTitle = title;
@@ -57,7 +58,8 @@ public class UpdateTrackCommand implements Command {
         applyState(oldTitle, oldAuthor, oldAlbum, oldGenre, oldYear, oldFilePath, new ArrayList<>(oldTags));
     }
 
-    private void applyState(String title, String author, String album, String genre, Integer year, String filePath, List<Tag> tags) {
+    private void applyState(String title, String author, String album, String genre,
+                            Integer year, String filePath, List<Tag> tags) {
         track.setTitle(title);
         track.setAuthor(author);
         track.setAlbum(album);
@@ -66,7 +68,11 @@ public class UpdateTrackCommand implements Command {
         track.setFilePath(filePath);
 
         track.removeAllTags();
-        tags.forEach(tag -> { if (tag != null) track.addTag(tag); });
+        tags.forEach(tag -> {
+            if (tag != null) {
+                track.addTag(tag);
+            }
+        });
 
         Library.getInstance().notifyObservers();
     }

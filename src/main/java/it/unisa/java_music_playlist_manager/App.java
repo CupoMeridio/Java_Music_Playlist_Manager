@@ -15,6 +15,8 @@ import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 
@@ -33,11 +35,25 @@ public class App extends Application {
     private static Scene scene;
     private static LibraryDAO saveDAO;
 
+    private static final Logger LOGGER = Logger.getLogger(App.class.getName());
+
+    /**
+     * Riferimento forte al logger di jaudiotagger.
+     * La JVM conserva solo weak reference ai Logger non referenziati: senza questo
+     * campo il Garbage Collector potrebbe eliminare l'istanza e ripristinarne il
+     * livello di default. Mantenerlo garantisce che il silenziamento resti attivo.
+     */
+    private static Logger jaudiotaggerLogger;
+
     private static final String CARTELLA_FILE_PATH = "salvataggio/";
     private static final String SAVE_FILE_PATH = CARTELLA_FILE_PATH + "library.json";
 
     @Override
     public void init() {
+        // Silenzia una tantum i log (molto verbosi) di jaudiotagger durante la
+        // lettura dei tag, invece di riconfigurare il logger ad ogni image load.
+        jaudiotaggerLogger = Logger.getLogger("org.jaudiotagger");
+        jaudiotaggerLogger.setLevel(Level.OFF);
         saveDAO = new JsonLibraryDAO(SAVE_FILE_PATH);
     }
 
@@ -111,7 +127,9 @@ public class App extends Application {
                     stage.getIcons().add(new Image(resource));
                 }
             } catch (Exception e) {
-                // Se un'icona specifica manca, continuiamo con le altre
+                // Se un'icona specifica manca, continuiamo con le altre ma tracciamo
+                // l'errore a livello di debug per diagnostica.
+                LOGGER.log(Level.FINE, "Impossibile caricare l'icona " + name, e);
             }
         }
     }
@@ -133,8 +151,13 @@ public class App extends Application {
             String backupName = CARTELLA_FILE_PATH + "library_corrupted_" + System.currentTimeMillis() + ".json";
             java.io.File backupFile = new java.io.File(backupName);
 
-            // Rinomina il file (sposta i dati rotti al sicuro)
-            corruptedFile.renameTo(backupFile);
+            // Rinomina il file (sposta i dati rotti al sicuro).
+            // Verifichiamo il valore di ritorno: su Windows renameTo() fallisce
+            // silenziosamente se un altro processo ha un lock sul file.
+            if (!corruptedFile.renameTo(backupFile)) {
+                LOGGER.log(Level.WARNING, "Impossibile spostare il file corrotto " + corruptedFile.getPath()
+                        + " in " + backupFile.getPath());
+            }
         }
         UndoManager.getInstance().clearHistory();
         // Mostra l'avviso all'utente

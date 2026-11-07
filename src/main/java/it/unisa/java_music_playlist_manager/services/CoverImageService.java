@@ -20,8 +20,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
  * Servizio singleton per la gestione delle copertine dei brani musicali.
@@ -126,19 +124,23 @@ public class CoverImageService {
                     if (!audioFile.exists()) {
                         return null;
                     }
-                    Logger.getLogger("org.jaudiotagger").setLevel(Level.OFF);
+                    // Nota: il logger di jaudiotagger viene silenziato una sola volta
+                    // all'avvio dell'app (App.init()), non qui in ogni task worker.
                     AudioFile f = AudioFileIO.read(audioFile);
                     Tag tag = f.getTag();
-                    if (tag == null)
+                    if (tag == null) {
                         return null;
+                    }
 
                     Artwork artwork = tag.getFirstArtwork();
-                    if (artwork == null)
+                    if (artwork == null) {
                         return null;
+                    }
 
                     byte[] imageData = artwork.getBinaryData();
-                    if (imageData == null || imageData.length == 0)
+                    if (imageData == null || imageData.length == 0) {
                         return null;
+                    }
 
                     return new Image(new ByteArrayInputStream(imageData));
                 } catch (Exception e) {

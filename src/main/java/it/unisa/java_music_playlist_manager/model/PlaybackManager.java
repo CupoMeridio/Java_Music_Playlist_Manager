@@ -10,6 +10,7 @@ import it.unisa.java_music_playlist_manager.model.strategy.SequentialStrategy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.DoubleConsumer;
 
 /**
@@ -68,14 +69,17 @@ public class PlaybackManager implements Subject {
      * Anche se audioEngine != null, si può disattivare con
      * {@link #setAudioEnabled(boolean)}
      * per simulare la riproduzione senza output sonoro (utile per test unitari).
+     * {@code volatile}: il flag è letto dai callback asincroni del motore audio,
+     * quindi serve visibilità immediata tra i thread.
      */
-    private boolean audioEnabled = true;
+    private volatile boolean audioEnabled = true;
 
     /**
      * Flag che indica se la prossima chiamata a triggerRealPlayback è una ripresa
-     * dalla pausa
+     * dalla pausa. {@code volatile} per la stessa ragione di
+     * {@link #audioEnabled}.
      */
-    private boolean resumingFromPause = false;
+    private volatile boolean resumingFromPause = false;
 
     /** Coda di riproduzione contenente elementi Playable (Pattern Composite) */
     private final List<Playable> queue = new ArrayList<>();
@@ -86,14 +90,21 @@ public class PlaybackManager implements Subject {
      */
     private Playlist currentPlaylistCounted;
 
-    /** Indice dell'elemento Playable attualmente selezionato nella coda */
-    private int currentPlayableIndex = 0;
+    /**
+     * Indice dell'elemento Playable attualmente selezionato nella coda.
+     * {@link AtomicInteger}: gli indici sono letti/scritti sia dal thread applicativo
+     * JavaFX sia dai callback asincroni del motore audio (es. onEndOfMedia). Il tipo
+     * atomico garantisce che anche le operazioni composte (incremento/decremento)
+     * avvengano in modo atomico, evitando race condition e letture disallineate.
+     */
+    private final AtomicInteger currentPlayableIndex = new AtomicInteger(0);
 
     /**
      * Indice della traccia corrente all'interno del Playable selezionato (se è una
-     * Playlist)
+     * Playlist). {@link AtomicInteger} per le stesse ragioni di
+     * {@link #currentPlayableIndex}.
      */
-    private int currentTrackIndexInPlayable = 0;
+    private final AtomicInteger currentTrackIndexInPlayable = new AtomicInteger(0);
 
     /** Strategia di navigazione della coda (Pattern Strategy) */
     private PlaybackStrategy currentStrategy;
@@ -193,8 +204,9 @@ public class PlaybackManager implements Subject {
      * Esegue l'azione "Stop" delegandola allo stato corrente.
      */
     public void pressStop() {
-        if (queue.isEmpty())
+        if (queue.isEmpty()) {
             return;
+        }
         currentState.stop(this);
     }
 
@@ -202,8 +214,9 @@ public class PlaybackManager implements Subject {
      * Salta alla traccia successiva delegando allo stato corrente.
      */
     public void pressNext() {
-        if (queue.isEmpty())
+        if (queue.isEmpty()) {
             return;
+        }
         currentState.next(this);
     }
 
@@ -211,8 +224,9 @@ public class PlaybackManager implements Subject {
      * Salta all'intero elemento Playable successivo delegando allo stato corrente.
      */
     public void pressNextPlayable() {
-        if (queue.isEmpty())
+        if (queue.isEmpty()) {
             return;
+        }
         currentState.nextPlayable(this);
     }
 
@@ -220,8 +234,9 @@ public class PlaybackManager implements Subject {
      * Torna alla traccia precedente delegando allo stato corrente.
      */
     public void pressPrevious() {
-        if (queue.isEmpty())
+        if (queue.isEmpty()) {
             return;
+        }
         currentState.previous(this);
     }
 
@@ -229,8 +244,9 @@ public class PlaybackManager implements Subject {
      * Torna all'elemento Playable precedente delegando allo stato corrente.
      */
     public void pressPreviousPlayable() {
-        if (queue.isEmpty())
+        if (queue.isEmpty()) {
             return;
+        }
         currentState.previousPlayable(this);
     }
 
@@ -261,10 +277,11 @@ public class PlaybackManager implements Subject {
      * @param index L'indice dell'elemento da rimuovere.
      */
     public void removeFromQueue(int index) {
-        if (index < 0 || index >= queue.size())
+        if (index < 0 || index >= queue.size()) {
             return;
+        }
 
-        boolean removingCurrent = (index == currentPlayableIndex);
+        boolean removingCurrent = (index == currentPlayableIndex.get());
 
         queue.remove(index);
 
@@ -275,11 +292,11 @@ public class PlaybackManager implements Subject {
         } else if (removingCurrent) {
             // Se rimuoviamo ciò che stiamo ascoltando, passiamo all'elemento successivo
             // disponibile
-            currentTrackIndexInPlayable = 0;
+            currentTrackIndexInPlayable.set(0);
             currentPlaylistCounted = null;
 
-            if (currentPlayableIndex >= queue.size()) {
-                currentPlayableIndex = 0;
+            if (currentPlayableIndex.get() >= queue.size()) {
+                currentPlayableIndex.set(0);
             }
 
             skipEmptyPlayablesForward();
@@ -293,10 +310,10 @@ public class PlaybackManager implements Subject {
                     changeState(new StoppedState());
                 }
             }
-        } else if (index < currentPlayableIndex) {
+        } else if (index < currentPlayableIndex.get()) {
             // Se rimuoviamo un elemento precedente, scaliamo l'indice per mantenere il
             // puntamento corretto
-            currentPlayableIndex--;
+            currentPlayableIndex.decrementAndGet();
         }
 
     }
@@ -310,8 +327,8 @@ public class PlaybackManager implements Subject {
         if (newItems != null) {
             this.queue.clear();
             this.queue.addAll(newItems);
-            this.currentPlayableIndex = 0;
-            this.currentTrackIndexInPlayable = 0;
+            this.currentPlayableIndex.set(0);
+            this.currentTrackIndexInPlayable.set(0);
             this.currentPlaylistCounted = null;
             skipEmptyPlayablesForward();
         }
@@ -325,16 +342,16 @@ public class PlaybackManager implements Subject {
      *         valido.
      */
     public Track getCurrentTrack() {
-        if (queue.isEmpty() || currentPlayableIndex >= queue.size() || currentPlayableIndex < 0) {
+        if (queue.isEmpty() || currentPlayableIndex.get() >= queue.size() || currentPlayableIndex.get() < 0) {
             return null;
         }
-        Playable currentPlayable = queue.get(currentPlayableIndex);
+        Playable currentPlayable = queue.get(currentPlayableIndex.get());
         List<Track> tracks = currentPlayable.getTracks();
 
-        if (currentTrackIndexInPlayable >= tracks.size() || currentTrackIndexInPlayable < 0) {
+        if (currentTrackIndexInPlayable.get() >= tracks.size() || currentTrackIndexInPlayable.get() < 0) {
             return null;
         }
-        return tracks.get(currentTrackIndexInPlayable);
+        return tracks.get(currentTrackIndexInPlayable.get());
     }
 
     /**
@@ -342,18 +359,18 @@ public class PlaybackManager implements Subject {
      * selezionato nella coda.
      */
     public Playable getCurrentPlayable() {
-        if (queue.isEmpty() || currentPlayableIndex >= queue.size() || currentPlayableIndex < 0) {
+        if (queue.isEmpty() || currentPlayableIndex.get() >= queue.size() || currentPlayableIndex.get() < 0) {
             return null;
         }
-        return queue.get(currentPlayableIndex);
+        return queue.get(currentPlayableIndex.get());
     }
 
     public int getCurrentPlayableIndex() {
-        return this.currentPlayableIndex;
+        return this.currentPlayableIndex.get();
     }
 
     public int getCurrentTrackIndexInPlayable() {
-        return this.currentTrackIndexInPlayable;
+        return this.currentTrackIndexInPlayable.get();
     }
 
     public PlaybackState getCurrentState() {
@@ -371,18 +388,20 @@ public class PlaybackManager implements Subject {
      * passa al Playable successivo secondo la strategia impostata.
      */
     public void advanceTrack() {
-        if (queue.isEmpty() || currentPlayableIndex >= queue.size() || currentPlayableIndex < 0)
+        if (queue.isEmpty() || currentPlayableIndex.get() >= queue.size() || currentPlayableIndex.get() < 0) {
             return;
+        }
 
-        Playable currentPlayable = queue.get(currentPlayableIndex);
+        Playable currentPlayable = queue.get(currentPlayableIndex.get());
         List<Track> tracks = currentPlayable.getTracks();
-        currentTrackIndexInPlayable = currentStrategy.getNextTrackIndex(currentTrackIndexInPlayable, tracks.size());
+        currentTrackIndexInPlayable.set(
+                currentStrategy.getNextTrackIndex(currentTrackIndexInPlayable.get(), tracks.size()));
 
         // Se abbiamo esaurito le tracce nel Playable corrente, chiediamo alla strategia
         // l'indice del prossimo Playable
-        if (currentTrackIndexInPlayable >= tracks.size()) {
-            currentPlayableIndex = currentStrategy.getNextIndex(currentPlayableIndex, queue.size());
-            currentTrackIndexInPlayable = 0;
+        if (currentTrackIndexInPlayable.get() >= tracks.size()) {
+            currentPlayableIndex.set(currentStrategy.getNextIndex(currentPlayableIndex.get(), queue.size()));
+            currentTrackIndexInPlayable.set(0);
             skipEmptyPlayablesForward();
         }
     }
@@ -391,10 +410,11 @@ public class PlaybackManager implements Subject {
      * Avanza direttamente al prossimo elemento Playable della coda.
      */
     public void advancePlayable() {
-        if (queue.isEmpty() || currentPlayableIndex >= queue.size() || currentPlayableIndex < 0)
+        if (queue.isEmpty() || currentPlayableIndex.get() >= queue.size() || currentPlayableIndex.get() < 0) {
             return;
-        currentPlayableIndex = currentStrategy.getNextIndex(currentPlayableIndex, queue.size());
-        currentTrackIndexInPlayable = 0;
+        }
+        currentPlayableIndex.set(currentStrategy.getNextIndex(currentPlayableIndex.get(), queue.size()));
+        currentTrackIndexInPlayable.set(0);
         currentPlaylistCounted = null;
         skipEmptyPlayablesForward();
     }
@@ -403,13 +423,14 @@ public class PlaybackManager implements Subject {
      * Torna all'elemento Playable precedente.
      */
     public void regressPlayable() {
-        if (queue.isEmpty())
+        if (queue.isEmpty()) {
             return;
+        }
 
-        if (currentPlayableIndex >= queue.size()) {
-            currentPlayableIndex = queue.size() - 1;
+        if (currentPlayableIndex.get() >= queue.size()) {
+            currentPlayableIndex.set(queue.size() - 1);
         } else {
-            currentPlayableIndex--;
+            currentPlayableIndex.decrementAndGet();
         }
 
         skipEmptyPlayablesBackwardToStart();
@@ -420,21 +441,22 @@ public class PlaybackManager implements Subject {
      * torna all'ultima traccia del Playable precedente.
      */
     public void regressTrack() {
-        if (queue.isEmpty())
+        if (queue.isEmpty()) {
             return;
+        }
 
-        if (currentPlayableIndex >= queue.size()) {
-            currentPlayableIndex = queue.size() - 1;
+        if (currentPlayableIndex.get() >= queue.size()) {
+            currentPlayableIndex.set(queue.size() - 1);
             moveToLastTrackOfCurrentPlayableOrPrevious();
             return;
         }
 
-        if (currentTrackIndexInPlayable > 0) {
-            currentTrackIndexInPlayable--;
+        if (currentTrackIndexInPlayable.get() > 0) {
+            currentTrackIndexInPlayable.decrementAndGet();
             return;
         }
 
-        currentPlayableIndex--;
+        currentPlayableIndex.decrementAndGet();
         moveToLastTrackOfCurrentPlayableOrPrevious();
     }
 
@@ -442,8 +464,8 @@ public class PlaybackManager implements Subject {
      * Resetta gli indici della coda alla posizione iniziale.
      */
     public void resetQueue() {
-        this.currentPlayableIndex = 0;
-        this.currentTrackIndexInPlayable = 0;
+        this.currentPlayableIndex.set(0);
+        this.currentTrackIndexInPlayable.set(0);
         this.currentPlaylistCounted = null;
         this.resumingFromPause = false;
         lastPlayedFilePath = null;
@@ -454,16 +476,16 @@ public class PlaybackManager implements Subject {
      * in avanti.
      */
     private void skipEmptyPlayablesForward() {
-        while (currentPlayableIndex < queue.size()
-                && queue.get(currentPlayableIndex).getTracks().isEmpty()) {
-            int nextIndex = currentStrategy.getNextIndex(currentPlayableIndex, queue.size());
-            if (nextIndex <= currentPlayableIndex) {
-                currentPlayableIndex = queue.size();
+        while (currentPlayableIndex.get() < queue.size()
+                && queue.get(currentPlayableIndex.get()).getTracks().isEmpty()) {
+            int nextIndex = currentStrategy.getNextIndex(currentPlayableIndex.get(), queue.size());
+            if (nextIndex <= currentPlayableIndex.get()) {
+                currentPlayableIndex.set(queue.size());
                 break;
             }
-            currentPlayableIndex = nextIndex;
+            currentPlayableIndex.set(nextIndex);
         }
-        currentTrackIndexInPlayable = 0;
+        currentTrackIndexInPlayable.set(0);
     }
 
     /**
@@ -471,17 +493,17 @@ public class PlaybackManager implements Subject {
      * all'indietro.
      */
     private void moveToLastTrackOfCurrentPlayableOrPrevious() {
-        while (currentPlayableIndex >= 0) {
-            List<Track> tracks = queue.get(currentPlayableIndex).getTracks();
+        while (currentPlayableIndex.get() >= 0) {
+            List<Track> tracks = queue.get(currentPlayableIndex.get()).getTracks();
             if (!tracks.isEmpty()) {
-                currentTrackIndexInPlayable = tracks.size() - 1;
+                currentTrackIndexInPlayable.set(tracks.size() - 1);
                 return;
             }
-            currentPlayableIndex--;
+            currentPlayableIndex.decrementAndGet();
         }
 
-        currentPlayableIndex = 0;
-        currentTrackIndexInPlayable = 0;
+        currentPlayableIndex.set(0);
+        currentTrackIndexInPlayable.set(0);
     }
 
     /**
@@ -489,16 +511,16 @@ public class PlaybackManager implements Subject {
      * arrivare all'inizio.
      */
     private void skipEmptyPlayablesBackwardToStart() {
-        while (currentPlayableIndex >= 0) {
-            if (!queue.get(currentPlayableIndex).getTracks().isEmpty()) {
-                currentTrackIndexInPlayable = 0;
+        while (currentPlayableIndex.get() >= 0) {
+            if (!queue.get(currentPlayableIndex.get()).getTracks().isEmpty()) {
+                currentTrackIndexInPlayable.set(0);
                 return;
             }
-            currentPlayableIndex--;
+            currentPlayableIndex.decrementAndGet();
         }
 
-        currentPlayableIndex = 0;
-        currentTrackIndexInPlayable = 0;
+        currentPlayableIndex.set(0);
+        currentTrackIndexInPlayable.set(0);
     }
 
     /**
@@ -527,8 +549,8 @@ public class PlaybackManager implements Subject {
         if (playable != null) {
             this.queue.clear();
             this.queue.add(playable);
-            this.currentPlayableIndex = 0;
-            this.currentTrackIndexInPlayable = 0;
+            this.currentPlayableIndex.set(0);
+            this.currentTrackIndexInPlayable.set(0);
             this.currentPlaylistCounted = null;
             skipEmptyPlayablesForward();
             pressPlay();
@@ -546,8 +568,8 @@ public class PlaybackManager implements Subject {
         if (context != null && !context.isEmpty() && selectedTrack != null) {
             this.queue.clear();
             this.queue.addAll(context);
-            this.currentPlayableIndex = 0;
-            this.currentTrackIndexInPlayable = 0;
+            this.currentPlayableIndex.set(0);
+            this.currentTrackIndexInPlayable.set(0);
             this.currentPlaylistCounted = null;
 
             // Cerchiamo il Playable che contiene la traccia selezionata per impostare gli
@@ -558,14 +580,14 @@ public class PlaybackManager implements Subject {
                 int trackIdx = tracks.indexOf(selectedTrack);
 
                 if (trackIdx != -1) {
-                    this.currentPlayableIndex = i;
-                    this.currentTrackIndexInPlayable = trackIdx;
+                    this.currentPlayableIndex.set(i);
+                    this.currentTrackIndexInPlayable.set(trackIdx);
                     return;
                 }
             }
 
-            this.currentPlayableIndex = 0;
-            this.currentTrackIndexInPlayable = 0;
+            this.currentPlayableIndex.set(0);
+            this.currentTrackIndexInPlayable.set(0);
         }
     }
 
@@ -575,12 +597,12 @@ public class PlaybackManager implements Subject {
      */
     public void setCurrentIndices(int playableIndex, int trackIndex) {
         if (playableIndex >= 0 && playableIndex < queue.size()) {
-            this.currentPlayableIndex = playableIndex;
+            this.currentPlayableIndex.set(playableIndex);
             List<Track> tracks = queue.get(playableIndex).getTracks();
             if (trackIndex >= 0 && trackIndex < tracks.size()) {
-                this.currentTrackIndexInPlayable = trackIndex;
+                this.currentTrackIndexInPlayable.set(trackIndex);
             } else {
-                this.currentTrackIndexInPlayable = 0;
+                this.currentTrackIndexInPlayable.set(0);
             }
         }
     }
@@ -598,8 +620,9 @@ public class PlaybackManager implements Subject {
      * posizionare la coda.
      */
     public void forcePlayCurrent() {
-        if (queue.isEmpty())
+        if (queue.isEmpty()) {
             return;
+        }
         // Ferma l'audio corrente, forza lo stato su Playing e avvia la nuova traccia
         // dall'inizio.
         triggerRealStop();
@@ -726,8 +749,9 @@ public class PlaybackManager implements Subject {
      * Ferma fisicamente l'audio.
      */
     public void triggerRealStop() {
-        if (!audioEnabled || audioEngine == null)
+        if (!audioEnabled || audioEngine == null) {
             return;
+        }
         audioEngine.stop();
     }
 
@@ -736,8 +760,9 @@ public class PlaybackManager implements Subject {
      */
     public void triggerRealPause() {
         resumingFromPause = true;
-        if (!audioEnabled || audioEngine == null)
+        if (!audioEnabled || audioEngine == null) {
             return;
+        }
         audioEngine.pause();
     }
 
@@ -755,26 +780,30 @@ public class PlaybackManager implements Subject {
 
     /** Vedi {@link AudioEngine#play()} */
     public void playAudioDirect() {
-        if (audioEngine != null)
+        if (audioEngine != null) {
             audioEngine.play();
+        }
     }
 
     /** Vedi {@link AudioEngine#pause()} */
     public void pauseAudioDirect() {
-        if (audioEngine != null)
+        if (audioEngine != null) {
             audioEngine.pause();
+        }
     }
 
     /** Vedi {@link AudioEngine#seek(double)} */
     public void seekAudio(double seconds) {
-        if (audioEngine != null)
+        if (audioEngine != null) {
             audioEngine.seek(seconds);
+        }
     }
 
     /** @param volume01 0.0 (muto) .. 1.0 (massimo) */
     public void setAudioVolume(double volume01) {
-        if (audioEngine != null)
+        if (audioEngine != null) {
             audioEngine.setVolume(volume01);
+        }
     }
 
     /** @return volume corrente (0..1), default 0.5 */

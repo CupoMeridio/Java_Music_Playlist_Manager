@@ -40,17 +40,19 @@ public class JsonLibraryDAO implements LibraryDAO{
         File path_file = new File(path);
        // Crea le cartelle genitore se non esistono
         File parent = path_file.getParentFile();
-        if (parent != null && !parent.exists()) {
-            parent.mkdirs();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Impossibile creare la cartella di salvataggio: " + parent.getAbsolutePath());
         }
-       mapper.writeValue(path_file, lib);
+        mapper.writeValue(path_file, lib);
     }
 
     @Override
     public Library load() throws IOException {
         Library lib = Library.getInstance();
         File file = new File(path);
-        if(!file.exists()) return lib;
+        if (!file.exists()) {
+            return lib;
+        }
         mapper.readerForUpdating(lib).readValue(file);
         return lib;
     }

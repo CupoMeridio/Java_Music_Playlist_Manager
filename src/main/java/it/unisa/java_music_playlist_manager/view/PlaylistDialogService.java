@@ -58,7 +58,9 @@ public class PlaylistDialogService {
     }
 
     public void openEditPlaylistDialog(Playlist playlist) {
-        if (playlist == null) return;
+        if (playlist == null) {
+            return;
+        }
 
         TextInputDialog dialog = new TextInputDialog(playlist.getTitle());
         dialog.setTitle("Modifica playlist");
@@ -70,7 +72,9 @@ public class PlaylistDialogService {
             try {
                 Command renameCmd = new RenamePlaylistCommand(playlist, name);
                 UndoManager.getInstance().executeCommand(renameCmd);
-                if (onPlaylistChanged != null) onPlaylistChanged.run();
+                if (onPlaylistChanged != null) {
+                    onPlaylistChanged.run();
+                }
             } catch (IllegalArgumentException e) {
                 showErrorAlert("Errore", "Nome non valido", e.getMessage());
             }
@@ -78,7 +82,9 @@ public class PlaylistDialogService {
     }
 
     public void openAddTrackToPlaylistDialog(Track selectedTrack) {
-        if (selectedTrack == null) return;
+        if (selectedTrack == null) {
+            return;
+        }
 
         List<Playlist> playlists = new ArrayList<>();
         for (Playlist playlist : Library.getInstance().getPlaylists()) {
@@ -122,7 +128,9 @@ public class PlaylistDialogService {
                 Command addPlaylistCmd = new AddPlaylistCommand(Library.getInstance(), playlist);
                 UndoManager.getInstance().executeCommand(addPlaylistCmd);
 
-                if (onPlaylistChanged != null) onPlaylistChanged.run();
+                if (onPlaylistChanged != null) {
+                    onPlaylistChanged.run();
+                }
             } catch (IllegalArgumentException e) {
                 showErrorAlert("Errore", "Nome playlist non valido", e.getMessage());
             }
@@ -283,7 +291,9 @@ public class PlaylistDialogService {
         Command addPlaylistCmd = new AddPlaylistCommand(Library.getInstance(), playlist);
         UndoManager.getInstance().executeCommand(addPlaylistCmd);
 
-        if (onPlaylistChanged != null) onPlaylistChanged.run();
+        if (onPlaylistChanged != null) {
+            onPlaylistChanged.run();
+        }
     }
 
     private void askPlaylistName(String defaultName, Consumer<String> onConfirmed) {

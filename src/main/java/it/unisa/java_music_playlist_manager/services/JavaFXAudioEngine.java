@@ -5,6 +5,8 @@ import it.unisa.java_music_playlist_manager.model.AudioState;
 
 import java.io.File;
 import java.util.function.DoubleConsumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
@@ -28,13 +30,17 @@ import javafx.util.Duration;
  */
 public class JavaFXAudioEngine implements AudioEngine {
 
+    private static final Logger LOGGER = Logger.getLogger(JavaFXAudioEngine.class.getName());
+
     private MediaPlayer player;
     private DoubleConsumer timeUpdateCallback;
     private double volume = 0.5;
     private Timeline fadeTimeline;
 
     private static AudioState mapStatus(MediaPlayer.Status s) {
-        if (s == null) return AudioState.STOPPED;
+        if (s == null) {
+            return AudioState.STOPPED;
+        }
         return switch (s) {
             case PLAYING -> AudioState.PLAYING;
             case PAUSED -> AudioState.PAUSED;
@@ -46,7 +52,9 @@ public class JavaFXAudioEngine implements AudioEngine {
     }
 
     private void fadeInVolume() {
-        if (player == null) return;
+        if (player == null) {
+            return;
+        }
         if (fadeTimeline != null) {
             fadeTimeline.stop();
         }
@@ -82,7 +90,11 @@ public class JavaFXAudioEngine implements AudioEngine {
             try {
                 oldPlayer.setVolume(0.0);
                 oldPlayer.stop();
-            } catch (Exception ignore) { /* gia' fermo */ }
+            } catch (Exception e) {
+                // Il player precedente potrebbe essere già fermo o disposto: non è un
+                // errore fatale, ma lo tracciamo a livello di debug.
+                LOGGER.log(Level.FINE, "Errore nel rilascio del player audio precedente", e);
+            }
             Platform.runLater(oldPlayer::dispose);
         }
 
@@ -178,7 +190,12 @@ public class JavaFXAudioEngine implements AudioEngine {
             MediaPlayer p = player;
             player = null;
             timeUpdateCallback = null;
-            try { p.setVolume(0.0); p.stop(); } catch (Exception ignore) {}
+            try {
+                p.setVolume(0.0);
+                p.stop();
+            } catch (Exception e) {
+                LOGGER.log(Level.FINE, "Errore nell'arresto del player durante il dispose", e);
+            }
             Platform.runLater(p::dispose);
         }
     }
@@ -208,19 +225,25 @@ public class JavaFXAudioEngine implements AudioEngine {
 
     @Override
     public double getCurrentTimeSeconds() {
-        if (player == null || player.getCurrentTime() == null) return 0.0;
+        if (player == null || player.getCurrentTime() == null) {
+            return 0.0;
+        }
         return player.getCurrentTime().toSeconds();
     }
 
     @Override
     public double getTotalDurationSeconds() {
-        if (player == null || player.getTotalDuration() == null) return 0.0;
+        if (player == null || player.getTotalDuration() == null) {
+            return 0.0;
+        }
         return player.getTotalDuration().toSeconds();
     }
 
     @Override
     public AudioState getState() {
-        if (player == null) return AudioState.STOPPED;
+        if (player == null) {
+            return AudioState.STOPPED;
+        }
         return mapStatus(player.getStatus());
     }
 }

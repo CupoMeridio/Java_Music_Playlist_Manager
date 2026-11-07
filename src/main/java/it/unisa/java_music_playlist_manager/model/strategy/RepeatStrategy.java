@@ -9,8 +9,9 @@ public class RepeatStrategy implements PlaybackStrategy {
     @Override
     public int getNextIndex(int currentIndex, int queueSize) {
         // Ripete l'intera coda dall'inizio se siamo arrivati alla fine.
-        if (queueSize == 0)
+        if (queueSize == 0) {
             return 0;
+        }
         return (currentIndex + 1) % queueSize;
     }
 }

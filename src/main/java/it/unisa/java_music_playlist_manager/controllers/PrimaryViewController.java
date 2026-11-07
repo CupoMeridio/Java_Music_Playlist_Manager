@@ -21,6 +21,7 @@ import it.unisa.java_music_playlist_manager.view.ViewType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -104,14 +105,18 @@ public class PrimaryViewController implements Observer {
     public void update() {
         javafx.application.Platform.runLater(() -> {
             refreshTableData();
-            if (playlistTableView != null)
+            if (playlistTableView != null) {
                 playlistTableView.refresh();
-            if (trackTableView != null)
+            }
+            if (trackTableView != null) {
                 trackTableView.refresh();
-            if (queueListView != null)
+            }
+            if (queueListView != null) {
                 queueListView.refresh();
-            if (playbackCoordinator != null)
+            }
+            if (playbackCoordinator != null) {
                 playbackCoordinator.syncTableSelection();
+            }
             updatePlayPlaylistButtonState();
 
             if (undoButton != null) {
@@ -121,8 +126,9 @@ public class PrimaryViewController implements Observer {
     }
 
     private void updatePlayPlaylistButtonState() {
-        if (playPlaylistButton == null)
+        if (playPlaylistButton == null) {
             return;
+        }
 
         boolean disable = true;
         if (viewNavigationController != null
@@ -155,10 +161,12 @@ public class PrimaryViewController implements Observer {
                     .filterTracks(viewNavigationController.getCurrentOpenedPlaylist().getTracks(), searchQuery);
             List<Track> sorted = sortOption.sort(filtered);
             ObservableList<Track> trackList = javafx.collections.FXCollections.observableArrayList(sorted);
-            if (trackTableView != null)
+            if (trackTableView != null) {
                 trackTableView.setItems(trackList);
-            if (isCardView && trackCardGridManager != null)
+            }
+            if (isCardView && trackCardGridManager != null) {
                 trackCardGridManager.updateTrackCards(trackList);
+            }
         } else if (viewNavigationController != null
                 && viewNavigationController.getCurrentViewType() == ViewType.QUEUE) {
             if (queueViewManager != null) {
@@ -175,10 +183,12 @@ public class PrimaryViewController implements Observer {
             List<Track> filtered = LibrarySearchService.filterTracks(Library.getInstance().getTracks(), searchQuery);
             List<Track> sorted = sortOption.sort(filtered);
             ObservableList<Track> trackList = javafx.collections.FXCollections.observableArrayList(sorted);
-            if (trackTableView != null)
+            if (trackTableView != null) {
                 trackTableView.setItems(trackList);
-            if (isCardView && trackCardGridManager != null)
+            }
+            if (isCardView && trackCardGridManager != null) {
                 trackCardGridManager.updateTrackCards(trackList);
+            }
         }
 
         restoreSortState(sortState);
@@ -227,17 +237,21 @@ public class PrimaryViewController implements Observer {
             placeholderText = "Questa playlist non contiene brani. Clicca \"Aggiungi brano\" per inserirne uno.";
         } else if (viewNavigationController != null
                 && viewNavigationController.getCurrentViewType() == ViewType.QUEUE) {
-            placeholderText = "Non ci sono brani in coda. Clicca \"Aggiungi brano\" nella Libreria musicale per popolarla.";
+            placeholderText = "Non ci sono brani in coda. "
+                    + "Clicca \"Aggiungi brano\" nella Libreria musicale per popolarla.";
         } else {
             placeholderText = "Non ci sono brani. Clicca \"Aggiungi brano\" per inserirne uno.";
         }
 
-        if (trackTableView != null)
+        if (trackTableView != null) {
             trackTableView.setPlaceholder(createPlaceholderLabel(placeholderText));
-        if (playlistTableView != null)
+        }
+        if (playlistTableView != null) {
             playlistTableView.setPlaceholder(createPlaceholderLabel(placeholderText));
-        if (queueListView != null)
+        }
+        if (queueListView != null) {
             queueListView.setPlaceholder(createPlaceholderLabel(placeholderText));
+        }
     }
 
     private void showOnlyTrackTable() {
@@ -342,6 +356,12 @@ public class PrimaryViewController implements Observer {
      */
     @FXML
     public void initialize() {
+        // Validazione fail-fast dei componenti FXML obbligatori: trackTableView è un
+        // componente centrale iniettato da primaryView.fxml e viene passato a
+        // TrackCardGridManager, che ne richiede la non-nullità. Verifichiamo una sola
+        // volta qui, rendendo poi lineare e coerente il resto del metodo.
+        Objects.requireNonNull(trackTableView, "trackTableView non inizializzato dal file FXML");
+
         Library.getInstance().attach(this);
         PlaybackManager.getInstance().attach(this);
 
@@ -381,25 +401,23 @@ public class PrimaryViewController implements Observer {
         playerBarController.setOnPlayPauseClicked(playbackCoordinator::handlePlayPauseAction);
         playerBarController.setOnPlayerStateChanged(playbackCoordinator::syncTableSelection);
 
-        if (trackTableView != null)
-            trackTableView.getSelectionModel().selectedItemProperty()
-                    .addListener((obs, oldVal, newVal) -> {
-                        updatePlayPlaylistButtonState();
-                    });
-        if (playlistTableView != null)
+        trackTableView.getSelectionModel().selectedItemProperty()
+                .addListener((obs, oldVal, newVal) -> {
+                    updatePlayPlaylistButtonState();
+                });
+        if (playlistTableView != null) {
             playlistTableView.getSelectionModel().selectedItemProperty()
                     .addListener((obs, oldVal, newVal) -> updatePlayPlaylistButtonState());
+        }
 
         if (reorderButton != null) {
             reorderButton.selectedProperty().addListener((obs, oldVal, selected) -> {
-                if (trackTableView != null) {
-                    if (selected) {
-                        if (!trackTableView.getStyleClass().contains("reorder-mode")) {
-                            trackTableView.getStyleClass().add("reorder-mode");
-                        }
-                    } else {
-                        trackTableView.getStyleClass().remove("reorder-mode");
+                if (selected) {
+                    if (!trackTableView.getStyleClass().contains("reorder-mode")) {
+                        trackTableView.getStyleClass().add("reorder-mode");
                     }
+                } else {
+                    trackTableView.getStyleClass().remove("reorder-mode");
                 }
             });
         }
@@ -409,8 +427,7 @@ public class PrimaryViewController implements Observer {
             playbackCoordinator.updatePlayerUI();
             updateTablePlaceholder();
             // Aggiorna visivamente anche le altre tabelle qualora vi sia un incrocio
-            if (trackTableView != null)
-                trackTableView.refresh();
+            trackTableView.refresh();
         });
         trackCardGridManager = new it.unisa.java_music_playlist_manager.view.TrackCardGridManager(
                 trackCardGridView,
@@ -420,23 +437,22 @@ public class PrimaryViewController implements Observer {
 
         ContextMenuManager.setupPlaylistContextMenu(playlistTableView, libraryActionsHandler);
 
-        if (trackTableView != null)
-            trackTableView.setOnMouseClicked(event -> {
-                if (event.getClickCount() != 2 || event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
-                    return;
-                }
+        trackTableView.setOnMouseClicked(event -> {
+            if (event.getClickCount() != 2 || event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
+                return;
+            }
 
-                Track selectedTrack = trackTableView.getSelectionModel().getSelectedItem();
-                if (!isClickOnSelectedTableRow(event, selectedTrack)) {
-                    return;
-                }
+            Track selectedTrack = trackTableView.getSelectionModel().getSelectedItem();
+            if (!isClickOnSelectedTableRow(event, selectedTrack)) {
+                return;
+            }
 
-                if (selectedTrack != null) {
-                    playbackCoordinator.handleStartTrackPlayback(selectedTrack);
-                }
-            });
+            if (selectedTrack != null) {
+                playbackCoordinator.handleStartTrackPlayback(selectedTrack);
+            }
+        });
 
-        if (playlistTableView != null)
+        if (playlistTableView != null) {
             playlistTableView.setOnMouseClicked(event -> {
                 if (event.getClickCount() != 2 || event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
                     return;
@@ -452,6 +468,7 @@ public class PrimaryViewController implements Observer {
                     viewNavigationController.openPlaylistDetail(playlist);
                 }
             });
+        }
 
         if (undoButton != null) {
             undoButton.setDisable(!UndoManager.getInstance().canUndo());
@@ -460,14 +477,18 @@ public class PrimaryViewController implements Observer {
         viewNavigationController.handleMusicLibraryAction();
         playbackCoordinator.updatePlayerUI();
 
-        if (actionButton != null)
+        if (actionButton != null) {
             it.unisa.java_music_playlist_manager.view.SnapMotion.attach(actionButton);
-        if (undoButton != null)
+        }
+        if (undoButton != null) {
             it.unisa.java_music_playlist_manager.view.SnapMotion.attach(undoButton);
-        if (playPlaylistButton != null)
+        }
+        if (playPlaylistButton != null) {
             it.unisa.java_music_playlist_manager.view.SnapMotion.attach(playPlaylistButton);
-        if (reorderButton != null)
+        }
+        if (reorderButton != null) {
             it.unisa.java_music_playlist_manager.view.SnapMotion.attach(reorderButton);
+        }
         if (sortComboBox != null) {
             sortComboBox.setFocusTraversable(false);
             sortComboBox.getItems().setAll(TrackSortOption.values());
@@ -560,8 +581,9 @@ public class PrimaryViewController implements Observer {
             queueListView.setManaged(false);
         }
         showOnlyTrackTable();
-        if (trackTableView == null)
+        if (trackTableView == null) {
             return;
+        }
         trackTableView.getColumns().clear();
 
         List<TableColumn<Track, ?>> columns = it.unisa.java_music_playlist_manager.view.TableColumnFactory
@@ -583,8 +605,9 @@ public class PrimaryViewController implements Observer {
             queueListView.setManaged(false);
         }
         showOnlyPlaylistTable();
-        if (playlistTableView == null)
+        if (playlistTableView == null) {
             return;
+        }
         playlistTableView.getColumns().clear();
 
         List<TableColumn<Playlist, ?>> columns = it.unisa.java_music_playlist_manager.view.TableColumnFactory

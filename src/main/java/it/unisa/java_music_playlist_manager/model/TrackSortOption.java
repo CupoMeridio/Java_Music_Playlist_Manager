@@ -16,8 +16,10 @@ public enum TrackSortOption {
     ARTIST_ASC("Artista (A - Z)", Comparator.comparing(Track::getAuthor, String.CASE_INSENSITIVE_ORDER)),
     ARTIST_DESC("Artista (Z - A)", Comparator.comparing(Track::getAuthor, String.CASE_INSENSITIVE_ORDER).reversed()),
     ALBUM_ASC("Album (A - Z)", Comparator.comparing(Track::getAlbum, String.CASE_INSENSITIVE_ORDER)),
-    YEAR_DESC("Anno (Più recenti)", Comparator.comparing(Track::getYear, Comparator.nullsLast(Comparator.reverseOrder()))),
-    YEAR_ASC("Anno (Meno recenti)", Comparator.comparing(Track::getYear, Comparator.nullsLast(Comparator.naturalOrder()))),
+    YEAR_DESC("Anno (Più recenti)",
+            Comparator.comparing(Track::getYear, Comparator.nullsLast(Comparator.reverseOrder()))),
+    YEAR_ASC("Anno (Meno recenti)",
+            Comparator.comparing(Track::getYear, Comparator.nullsLast(Comparator.naturalOrder()))),
     DURATION_ASC("Durata (Crescente)", Comparator.comparingInt(Track::getDuration)),
     DURATION_DESC("Durata (Decrescente)", Comparator.comparingInt(Track::getDuration).reversed());
 

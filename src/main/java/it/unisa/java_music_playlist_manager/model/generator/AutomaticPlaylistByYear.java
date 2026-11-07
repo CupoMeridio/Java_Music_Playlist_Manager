@@ -31,7 +31,7 @@ public class AutomaticPlaylistByYear extends Playlist {
         this(null, title, 0, yearFilter);
     }
 
-   @Override
+    @Override
     public List<Track> getTracks() {
         return resolveLibrary().getTracks().stream()
                 .filter(track -> track.getYear() != null)

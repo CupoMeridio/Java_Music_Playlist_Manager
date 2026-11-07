@@ -47,7 +47,9 @@ public class QueueViewManager {
     }
 
     private void setupQueueListView() {
-        if (queueListView == null) return;
+        if (queueListView == null) {
+            return;
+        }
         
         queueListView.setCellFactory(lv -> new ListCell<>() {
             private final FontIcon playingIcon = new FontIcon("fas-volume-up");
@@ -101,7 +103,8 @@ public class QueueViewManager {
                     } else if (item.parentPlayable instanceof Track) {
                         getStyleClass().remove("queue-cell-playlist-header");
                         Track t = (Track) item.parentPlayable;
-                        setText(t.getTitle() + " - " + t.getAuthor() + " (" + TimeFormatUtils.formatDuration(t.getDuration()) + ")");
+                        setText(t.getTitle() + " - " + t.getAuthor()
+                                + " (" + TimeFormatUtils.formatDuration(t.getDuration()) + ")");
                     }
                 }
             }
@@ -114,7 +117,9 @@ public class QueueViewManager {
             if (selected != null) {
                 PlaybackManager.getInstance().removeFromQueue(selected.queueIndex);
                 refreshQueue(); // Aggiorna visivamente la coda subito
-                if (onDataChangedCallback != null) onDataChangedCallback.run();
+                if (onDataChangedCallback != null) {
+                    onDataChangedCallback.run();
+                }
             }
         });
         queueContextMenu.getItems().add(removeFromQueueItem);
@@ -122,7 +127,9 @@ public class QueueViewManager {
 
         queueListView.setOnMouseClicked(event -> {
             QueueItem selected = queueListView.getSelectionModel().getSelectedItem();
-            if (selected == null) return;
+            if (selected == null) {
+                return;
+            }
             
             if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY && event.getClickCount() == 1
                     && selected.parentPlayable instanceof Playlist && selected.track == null) {
@@ -139,19 +146,26 @@ public class QueueViewManager {
                     PlaybackManager.getInstance().setCurrentIndices(selected.queueIndex, trackIdx);
                     PlaybackManager.getInstance().forcePlayCurrent();
                     refreshQueue(); // Aggiorna per mostrare il badge in riproduzione
-                    if (onDataChangedCallback != null) onDataChangedCallback.run();
-                } else if (selected.parentPlayable instanceof Playlist && !selected.parentPlayable.getTracks().isEmpty()) {
+                    if (onDataChangedCallback != null) {
+                        onDataChangedCallback.run();
+                    }
+                } else if (selected.parentPlayable instanceof Playlist
+                        && !selected.parentPlayable.getTracks().isEmpty()) {
                     PlaybackManager.getInstance().setCurrentIndices(selected.queueIndex, 0);
                     PlaybackManager.getInstance().forcePlayCurrent();
                     refreshQueue();
-                    if (onDataChangedCallback != null) onDataChangedCallback.run();
+                    if (onDataChangedCallback != null) {
+                        onDataChangedCallback.run();
+                    }
                 }
             }
         });
     }
 
     public void refreshQueue() {
-        if (queueListView == null) return;
+        if (queueListView == null) {
+            return;
+        }
         
         List<QueueItem> items = new ArrayList<>();
         List<Playable> queue = PlaybackManager.getInstance().getCurrentQueue();

@@ -53,75 +53,76 @@ public class ThemeManager {
     }
 
     public static synchronized ThemeManager getInstance() {
-        if (instance == null)
+        if (instance == null) {
             instance = new ThemeManager();
+        }
         return instance;
     }
 
     /** Registra tutti i temi disponibili. */
     private void registerThemes() {
         themes.put("Neo-Pop Brutal", new String[] {
-                "/styles/themes/neo-pop-brutal/primaryview.css",
-                "/styles/themes/neo-pop-brutal/player.css",
-                "/styles/themes/neo-pop-brutal/sidebar.css",
-                "/styles/themes/neo-pop-brutal/home.css",
-                "/styles/themes/neo-pop-brutal/addtrack.css"
+            "/styles/themes/neo-pop-brutal/primaryview.css",
+            "/styles/themes/neo-pop-brutal/player.css",
+            "/styles/themes/neo-pop-brutal/sidebar.css",
+            "/styles/themes/neo-pop-brutal/home.css",
+            "/styles/themes/neo-pop-brutal/addtrack.css"
         });
         themes.put("Phantom Thief", new String[] {
-                "/styles/themes/phantom-thief/primaryview.css",
-                "/styles/themes/phantom-thief/player.css",
-                "/styles/themes/phantom-thief/sidebar.css",
-                "/styles/themes/phantom-thief/home.css",
-                "/styles/themes/phantom-thief/addtrack.css"
+            "/styles/themes/phantom-thief/primaryview.css",
+            "/styles/themes/phantom-thief/player.css",
+            "/styles/themes/phantom-thief/sidebar.css",
+            "/styles/themes/phantom-thief/home.css",
+            "/styles/themes/phantom-thief/addtrack.css"
         });
         themes.put("Braun Retro-HiFi", new String[] {
-                "/styles/themes/braun-retro-hifi/primaryview.css",
-                "/styles/themes/braun-retro-hifi/player.css",
-                "/styles/themes/braun-retro-hifi/sidebar.css",
-                "/styles/themes/braun-retro-hifi/home.css",
-                "/styles/themes/braun-retro-hifi/addtrack.css"
+            "/styles/themes/braun-retro-hifi/primaryview.css",
+            "/styles/themes/braun-retro-hifi/player.css",
+            "/styles/themes/braun-retro-hifi/sidebar.css",
+            "/styles/themes/braun-retro-hifi/home.css",
+            "/styles/themes/braun-retro-hifi/addtrack.css"
         });
         themes.put("Playful Bento Box", new String[] {
-                "/styles/themes/playful-bento-box/primaryview.css",
-                "/styles/themes/playful-bento-box/player.css",
-                "/styles/themes/playful-bento-box/sidebar.css",
-                "/styles/themes/playful-bento-box/home.css",
-                "/styles/themes/playful-bento-box/addtrack.css"
+            "/styles/themes/playful-bento-box/primaryview.css",
+            "/styles/themes/playful-bento-box/player.css",
+            "/styles/themes/playful-bento-box/sidebar.css",
+            "/styles/themes/playful-bento-box/home.css",
+            "/styles/themes/playful-bento-box/addtrack.css"
         });
         themes.put("Swiss Bauhaus", new String[] {
-                "/styles/themes/swiss-bauhaus/primaryview.css",
-                "/styles/themes/swiss-bauhaus/player.css",
-                "/styles/themes/swiss-bauhaus/sidebar.css",
-                "/styles/themes/swiss-bauhaus/home.css",
-                "/styles/themes/swiss-bauhaus/addtrack.css"
+            "/styles/themes/swiss-bauhaus/primaryview.css",
+            "/styles/themes/swiss-bauhaus/player.css",
+            "/styles/themes/swiss-bauhaus/sidebar.css",
+            "/styles/themes/swiss-bauhaus/home.css",
+            "/styles/themes/swiss-bauhaus/addtrack.css"
         });
         themes.put("Terminal ASCII (Light Mode)", new String[] {
-                "/styles/themes/terminal-ascii-light/primaryview.css",
-                "/styles/themes/terminal-ascii-light/player.css",
-                "/styles/themes/terminal-ascii-light/sidebar.css",
-                "/styles/themes/terminal-ascii-light/home.css",
-                "/styles/themes/terminal-ascii-light/addtrack.css"
+            "/styles/themes/terminal-ascii-light/primaryview.css",
+            "/styles/themes/terminal-ascii-light/player.css",
+            "/styles/themes/terminal-ascii-light/sidebar.css",
+            "/styles/themes/terminal-ascii-light/home.css",
+            "/styles/themes/terminal-ascii-light/addtrack.css"
         });
         themes.put("Terminal ASCII (Dark Mode)", new String[] {
-                "/styles/themes/terminal-ascii-dark/primaryview.css",
-                "/styles/themes/terminal-ascii-dark/player.css",
-                "/styles/themes/terminal-ascii-dark/sidebar.css",
-                "/styles/themes/terminal-ascii-dark/home.css",
-                "/styles/themes/terminal-ascii-dark/addtrack.css"
+            "/styles/themes/terminal-ascii-dark/primaryview.css",
+            "/styles/themes/terminal-ascii-dark/player.css",
+            "/styles/themes/terminal-ascii-dark/sidebar.css",
+            "/styles/themes/terminal-ascii-dark/home.css",
+            "/styles/themes/terminal-ascii-dark/addtrack.css"
         });
         themes.put("Pastel Kawaii", new String[] {
-                "/styles/themes/pastel-kawaii/primaryview.css",
-                "/styles/themes/pastel-kawaii/player.css",
-                "/styles/themes/pastel-kawaii/sidebar.css",
-                "/styles/themes/pastel-kawaii/home.css",
-                "/styles/themes/pastel-kawaii/addtrack.css"
+            "/styles/themes/pastel-kawaii/primaryview.css",
+            "/styles/themes/pastel-kawaii/player.css",
+            "/styles/themes/pastel-kawaii/sidebar.css",
+            "/styles/themes/pastel-kawaii/home.css",
+            "/styles/themes/pastel-kawaii/addtrack.css"
         });
         themes.put("Vaporwave Sunset", new String[] {
-                "/styles/themes/vaporwave-sunset/primaryview.css",
-                "/styles/themes/vaporwave-sunset/player.css",
-                "/styles/themes/vaporwave-sunset/sidebar.css",
-                "/styles/themes/vaporwave-sunset/home.css",
-                "/styles/themes/vaporwave-sunset/addtrack.css"
+            "/styles/themes/vaporwave-sunset/primaryview.css",
+            "/styles/themes/vaporwave-sunset/player.css",
+            "/styles/themes/vaporwave-sunset/sidebar.css",
+            "/styles/themes/vaporwave-sunset/home.css",
+            "/styles/themes/vaporwave-sunset/addtrack.css"
         });
     }
 
@@ -147,8 +148,9 @@ public class ThemeManager {
      * @param themeName nome del tema (deve esistere nel catalogo)
      */
     public void applyTheme(String themeName) {
-        if (!themes.containsKey(themeName))
+        if (!themes.containsKey(themeName)) {
             return;
+        }
 
         activeTheme = themeName;
         applyActiveThemeToScene(scene);
@@ -188,8 +190,9 @@ public class ThemeManager {
      * finestra modale.
      */
     public void applyActiveThemeToScene(Scene targetScene) {
-        if (targetScene == null)
+        if (targetScene == null) {
             return;
+        }
 
         targetScene.getStylesheets().clear();
         for (String cssPath : themes.get(activeTheme)) {
@@ -220,8 +223,9 @@ public class ThemeManager {
     /** Legge la preferenza salvata. */
     private void loadPreference() {
         File file = new File(PREFS_PATH);
-        if (!file.exists())
+        if (!file.exists()) {
             return;
+        }
         try (FileInputStream fis = new FileInputStream(file)) {
             Properties props = new Properties();
             props.load(fis);
@@ -236,7 +240,12 @@ public class ThemeManager {
     /** Salva la preferenza su disco. */
     private void savePreference() {
         try {
-            new File("salvataggio").mkdirs();
+            File dir = new File("salvataggio");
+            // Verifica l'esito: se la cartella non esiste e non può essere creata
+            // (es. permessi), la preferenza non può essere salvata.
+            if (!dir.exists() && !dir.mkdirs()) {
+                return;
+            }
             Properties props = new Properties();
             props.setProperty(PREFS_KEY, activeTheme);
             try (FileOutputStream fos = new FileOutputStream(PREFS_PATH)) {

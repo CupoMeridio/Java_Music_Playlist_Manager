@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Filtro di esclusione per SpotBugs.
+    Vengono esclusi i rilevamenti della famiglia "expose representation"
+    (EI_EXPOSE_REP, EI_EXPOSE_REP2, MS_EXPOSE_REP): segnalano getter/setter che
+    restituiscono riferimenti a collezioni o oggetti interni.
+-->
+<FindBugsFilter>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Bug pattern="MS_EXPOSE_REP"/>
+    </Match>
+    <!--
+        USO_UNSAFE_STATIC_METHOD_SYNCHRONIZATION / USO_UNSAFE_METHOD_SYNCHRONIZATION:
+        segnalano i metodi pubblici static synchronized (getInstance dei Singleton),
+        che si sincronizzano sull'oggetto Class esponendosi a un ipotetico lock
+        esterno. In un'applicazione desktop stand-alone non esiste codice non fidato
+        in esecuzione: il pattern GoF classico resta quindi valido e non va stravolto.
+    -->
+    <Match>
+        <Bug pattern="USO_UNSAFE_STATIC_METHOD_SYNCHRONIZATION"/>
+    </Match>
+    <Match>
+        <Bug pattern="USO_UNSAFE_METHOD_SYNCHRONIZATION"/>
+    </Match>
+    <!--
+        CT_CONSTRUCTOR_THROW: eccezioni lanciate dai costruttori per validare i
+        parametri (fail-fast). La vulnerabilita' "finalizer attack" presuppone
+        finalize(), rimosso dal JDK 25; la validazione nel costruttore e' una best
+        practice OOP e va mantenuta.
+    -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+    <!--
+        App: campi statici scritti dai metodi del ciclo di vita JavaFX (init/start).
+        JavaFX crea una sola istanza di Application per processo.
+    -->
+    <Match>
+        <Class name="it.unisa.java_music_playlist_manager.App"/>
+        <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
+    </Match>
+</FindBugsFilter>

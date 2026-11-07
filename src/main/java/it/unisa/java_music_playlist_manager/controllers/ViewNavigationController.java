@@ -7,7 +7,12 @@ import it.unisa.java_music_playlist_manager.model.TrackSortOption;
 import it.unisa.java_music_playlist_manager.view.QueueViewManager;
 import it.unisa.java_music_playlist_manager.view.ViewType;
 
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TableView;
+import javafx.scene.control.ToggleButton;
 import org.controlsfx.control.GridView;
 import javafx.scene.layout.HBox;
 import javafx.scene.Node;
@@ -92,7 +97,9 @@ public class ViewNavigationController {
     public void handleHomeAction() {
         currentOpenedPlaylist = null;
         currentViewType = ViewType.HOME;
-        if (viewTitleLabel != null) viewTitleLabel.setText("Home");
+        if (viewTitleLabel != null) {
+            viewTitleLabel.setText("Home");
+        }
         if (actionButton != null) {
             actionButton.setVisible(false);
             actionButton.setManaged(false);
@@ -102,7 +109,9 @@ public class ViewNavigationController {
             controlsBar.setManaged(false);
         }
         updateContextualUI();
-        if (updatePlayPlaylistButtonState != null) updatePlayPlaylistButtonState.run();
+        if (updatePlayPlaylistButtonState != null) {
+            updatePlayPlaylistButtonState.run();
+        }
         
         if (reorderButton != null) {
             reorderButton.setVisible(false);
@@ -139,7 +148,9 @@ public class ViewNavigationController {
         hideHomePanel();
         currentOpenedPlaylist = null;
         currentViewType = ViewType.MUSIC;
-        if (viewTitleLabel != null) viewTitleLabel.setText("Musica");
+        if (viewTitleLabel != null) {
+            viewTitleLabel.setText("Musica");
+        }
         if (actionButton != null) {
             actionButton.setText("Aggiungi brano");
             actionButton.setVisible(true);
@@ -150,14 +161,18 @@ public class ViewNavigationController {
             controlsBar.setManaged(true);
         }
         updateContextualUI();
-        if (showSongsColumns != null) showSongsColumns.run();
+        if (showSongsColumns != null) {
+            showSongsColumns.run();
+        }
     }
 
     public void handlePlayQueueAction() {
         hideHomePanel();
         currentOpenedPlaylist = null;
         currentViewType = ViewType.QUEUE;
-        if (viewTitleLabel != null) viewTitleLabel.setText("Coda di riproduzione");
+        if (viewTitleLabel != null) {
+            viewTitleLabel.setText("Coda di riproduzione");
+        }
         if (actionButton != null) {
             actionButton.setVisible(false);
             actionButton.setManaged(false);
@@ -167,14 +182,18 @@ public class ViewNavigationController {
             controlsBar.setManaged(true);
         }
         updateContextualUI();
-        if (showQueueColumns != null) showQueueColumns.run();
+        if (showQueueColumns != null) {
+            showQueueColumns.run();
+        }
     }
 
     public void handlePlaylistAction() {
         hideHomePanel();
         currentOpenedPlaylist = null;
         currentViewType = ViewType.PLAYLISTS;
-        if (viewTitleLabel != null) viewTitleLabel.setText("Playlist");
+        if (viewTitleLabel != null) {
+            viewTitleLabel.setText("Playlist");
+        }
         if (actionButton != null) {
             actionButton.setText("Nuova playlist");
             actionButton.setVisible(true);
@@ -185,14 +204,20 @@ public class ViewNavigationController {
             controlsBar.setManaged(true);
         }
         updateContextualUI();
-        if (showPlaylistColumns != null) showPlaylistColumns.run();
-        if (updatePlayPlaylistButtonState != null) updatePlayPlaylistButtonState.run();
+        if (showPlaylistColumns != null) {
+            showPlaylistColumns.run();
+        }
+        if (updatePlayPlaylistButtonState != null) {
+            updatePlayPlaylistButtonState.run();
+        }
     }
 
     public void openPlaylistDetail(Playlist playlist) {
         currentOpenedPlaylist = playlist;
         currentViewType = ViewType.PLAYLIST_DETAIL;
-        if (viewTitleLabel != null) viewTitleLabel.setText(playlist.getTitle());
+        if (viewTitleLabel != null) {
+            viewTitleLabel.setText(playlist.getTitle());
+        }
         if (actionButton != null) {
             actionButton.setVisible(false);
             actionButton.setManaged(false);
@@ -207,7 +232,9 @@ public class ViewNavigationController {
             reorderButton.setManaged(false);
             reorderButton.setSelected(false);
         }
-        if (showSongsColumns != null) showSongsColumns.run();
+        if (showSongsColumns != null) {
+            showSongsColumns.run();
+        }
     }
 
     private void updateContextualUI() {

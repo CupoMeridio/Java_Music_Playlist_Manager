@@ -35,7 +35,9 @@ public class TagCellFactory implements Callback<TableColumn<Track, Set<Tag>>, Ta
                 scrollPane.setFitToHeight(true);
                 
                 // Rimuoviamo i bordi e lo sfondo di default dello ScrollPane per farlo integrare nella cella
-                scrollPane.setStyle("-fx-background-color: transparent; -fx-control-inner-background: transparent; -fx-background-insets: 0; -fx-padding: 0;");
+                scrollPane.setStyle("-fx-background-color: transparent; "
+                        + "-fx-control-inner-background: transparent; "
+                        + "-fx-background-insets: 0; -fx-padding: 0;");
             }
 
             @Override
@@ -49,18 +51,23 @@ public class TagCellFactory implements Callback<TableColumn<Track, Set<Tag>>, Ta
                     container.getChildren().clear();
                     
                     tags.forEach(tag -> {
-                        if (tag == null) return;
+                        if (tag == null) {
+                            return;
+                        }
                         
                         Label badge = new Label();
                         try {
-                            org.kordamp.ikonli.javafx.FontIcon icon = new org.kordamp.ikonli.javafx.FontIcon(tag.getIcon());
+                            org.kordamp.ikonli.javafx.FontIcon icon =
+                                    new org.kordamp.ikonli.javafx.FontIcon(tag.getIcon());
                             icon.setIconColor(javafx.scene.paint.Color.WHITE);
                             icon.setIconSize(11);
                             badge.setGraphic(icon);
                         } catch (Exception e) {
                             badge.setText(tag.getIcon());
                         }
-                        badge.setStyle("-fx-background-color: #4A4A4A; -fx-text-fill: white; -fx-background-radius: 10; -fx-padding: 2 7; -fx-font-size: 11px; -fx-font-weight: bold;");
+                        badge.setStyle("-fx-background-color: #4A4A4A; -fx-text-fill: white; "
+                                + "-fx-background-radius: 10; -fx-padding: 2 7; "
+                                + "-fx-font-size: 11px; -fx-font-weight: bold;");
                         
                         Tooltip tooltip = new Tooltip("Tag: " + tag.getName());
                         Tooltip.install(badge, tooltip);

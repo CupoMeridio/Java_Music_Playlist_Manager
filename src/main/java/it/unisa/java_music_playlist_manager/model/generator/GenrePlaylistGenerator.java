@@ -6,7 +6,7 @@ import it.unisa.java_music_playlist_manager.model.Playable;
 /**
  * Creatore concreto (GoF Concrete Creator) per la generazione di playlist automatiche filtrate per genere.
  */
-public class GenrePlaylistGenerator extends PlaylistGenerator {
+public final class GenrePlaylistGenerator extends PlaylistGenerator {
 
     private final String genre;
 

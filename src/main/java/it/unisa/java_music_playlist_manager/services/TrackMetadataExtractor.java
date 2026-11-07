@@ -117,13 +117,17 @@ public class TrackMetadataExtractor {
      * @return Il nome del genere testuale, o {@code null} se non disponibile
      */
     static String normalizeGenre(String raw) {
-        if (raw == null || raw.isBlank()) return null;
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
         String trimmed = raw.trim();
         // Pattern ID3v1: "(N)" oppure "(N)Nome" — teniamo il nome se presente
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\((\\d+)\\)(.*)$").matcher(trimmed);
         if (m.matches()) {
             String suffix = m.group(2).trim();
-            if (!suffix.isEmpty()) return suffix; // es. "(17)Rock" → "Rock"
+            if (!suffix.isEmpty()) {
+                return suffix; // es. "(17)Rock" → "Rock"
+            }
             int code = Integer.parseInt(m.group(1));
             return ID3V1_GENRES.get(code);
         }
@@ -138,7 +142,9 @@ public class TrackMetadataExtractor {
     }
 
     private static String safeGet(Tag tag, FieldKey key) {
-        if (tag == null) return null;
+        if (tag == null) {
+            return null;
+        }
         try {
             String value = tag.getFirst(key);
             return (value != null && !value.trim().isEmpty()) ? value.trim() : null;
@@ -167,17 +173,25 @@ public class TrackMetadataExtractor {
             Tag tag = f.getTag();
             
             String extractedTitle = safeGet(tag, FieldKey.TITLE);
-            if (extractedTitle != null) title = extractedTitle;
+            if (extractedTitle != null) {
+                title = extractedTitle;
+            }
             
             String extractedAuthor = safeGet(tag, FieldKey.ARTIST);
-            if (extractedAuthor != null) author = extractedAuthor;
+            if (extractedAuthor != null) {
+                author = extractedAuthor;
+            }
             
             String extractedAlbum = safeGet(tag, FieldKey.ALBUM);
-            if (extractedAlbum != null) album = extractedAlbum;
+            if (extractedAlbum != null) {
+                album = extractedAlbum;
+            }
             
             String rawGenre = safeGet(tag, FieldKey.GENRE);
             String extractedGenre = normalizeGenre(rawGenre);
-            if (extractedGenre != null && !extractedGenre.isBlank()) genre = extractedGenre;
+            if (extractedGenre != null && !extractedGenre.isBlank()) {
+                genre = extractedGenre;
+            }
             
             String yearStr = safeGet(tag, FieldKey.YEAR);
             if (yearStr != null && !yearStr.isEmpty()) {
@@ -203,9 +217,12 @@ public class TrackMetadataExtractor {
         try {
             return new Track(title, author, album, duration, genre, year, file.getAbsolutePath());
         } catch (IllegalArgumentException e) {
-            LOGGER.log(Level.WARNING, "Parametri rigidi invalidi per il brano " + file.getName() + ". Verrà usato il fallback.", e);
+            LOGGER.log(Level.WARNING, "Parametri rigidi invalidi per il brano " + file.getName()
+                    + ". Verrà usato il fallback.", e);
             // Se fallisce (es. titolo vuoto o altro vincolo rigido), forziamo valori sicuramente validi
-            if (title == null || title.trim().isEmpty()) title = file.getName();
+            if (title == null || title.trim().isEmpty()) {
+                title = file.getName();
+            }
             return new Track(title, "Artista Sconosciuto", "", duration, "Altro", null, file.getAbsolutePath());
         }
     }

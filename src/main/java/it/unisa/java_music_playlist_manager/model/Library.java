@@ -55,7 +55,8 @@ public class Library implements Subject {
 
         for (Track existingTrack : this.tracks) {
             if (existingTrack.getFilePath().equals(track.getFilePath())) {
-                throw new IllegalArgumentException("Il brano '" + track.getTitle() + "' è già presente nella libreria.");
+                throw new IllegalArgumentException("Il brano '" + track.getTitle()
+                        + "' è già presente nella libreria.");
             }
         }
 

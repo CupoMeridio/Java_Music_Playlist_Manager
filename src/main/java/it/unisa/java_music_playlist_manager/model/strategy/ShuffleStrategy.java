@@ -17,7 +17,9 @@ public class ShuffleStrategy implements PlaybackStrategy {
      */
     @Override
     public int getNextIndex(int currentIndex, int queueSize) {
-        if (queueSize <= 0) return queueSize;
+        if (queueSize <= 0) {
+            return queueSize;
+        }
 
         // Se la dimensione della coda è cambiata dall'ultima volta, rigeneriamo
         if (queueSize != cachedQueueSize || shuffledIndices.isEmpty()) {

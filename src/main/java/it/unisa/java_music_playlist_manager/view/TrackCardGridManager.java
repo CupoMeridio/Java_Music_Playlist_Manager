@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  * Si occupa di riciclare le celle, sincronizzare la selezione con la TableView sottostante,
  * gestire i click (play, selezioni) e avviare il caricamento asincrono delle copertine.
  */
-public class TrackCardGridManager {
+public final class TrackCardGridManager {
 
     private final GridView<Track> trackCardGridView;
     private final TableView<Track> trackTableView;
@@ -42,7 +42,9 @@ public class TrackCardGridManager {
     }
 
     private void setupTrackCardGridView() {
-        if (trackCardGridView == null) return;
+        if (trackCardGridView == null) {
+            return;
+        }
         
         final CoverImageService imageService = CoverImageService.getInstance();
 
@@ -67,25 +69,34 @@ public class TrackCardGridManager {
 
                 // I click vengono gestiti qui sulla GridCell
                 setOnMouseClicked(event -> {
-                    if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY)
+                    if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
                         return;
+                    }
                     Track t = getItem();
-                    if (t == null)
+                    if (t == null) {
                         return;
+                    }
                     if (event.getClickCount() == 2) {
-                        if (onPlayAction != null) onPlayAction.accept(t);
+                        if (onPlayAction != null) {
+                            onPlayAction.accept(t);
+                        }
                     } else if (event.getClickCount() == 1) {
                         trackTableView.getSelectionModel().select(t);
-                        if (onSelectionChanged != null) onSelectionChanged.run();
+                        if (onSelectionChanged != null) {
+                            onSelectionChanged.run();
+                        }
                     }
                 });
 
                 setOnContextMenuRequested(event -> {
                     Track t = getItem();
-                    if (t == null)
+                    if (t == null) {
                         return;
+                    }
                     trackTableView.getSelectionModel().select(t);
-                    if (onSelectionChanged != null) onSelectionChanged.run();
+                    if (onSelectionChanged != null) {
+                        onSelectionChanged.run();
+                    }
                     
                     ContextMenu menu = trackTableView.getContextMenu();
                     if (menu != null) {
@@ -134,7 +145,9 @@ public class TrackCardGridManager {
     }
 
     public void updateTrackCards(ObservableList<Track> tracks) {
-        if (trackCardGridView == null) return;
+        if (trackCardGridView == null) {
+            return;
+        }
         trackCardGridView.setItems(tracks);
     }
 }

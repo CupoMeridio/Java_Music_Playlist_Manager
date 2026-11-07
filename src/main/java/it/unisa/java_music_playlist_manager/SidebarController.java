@@ -41,7 +41,9 @@ public class SidebarController {
     private void initialize() {
         if (searchField != null) {
             searchField.textProperty().addListener((obs, oldValue, newValue) -> {
-                if (onSearchQueryChange != null) onSearchQueryChange.accept(newValue);
+                if (onSearchQueryChange != null) {
+                    onSearchQueryChange.accept(newValue);
+                }
             });
         }
         buildThemeMenu();
@@ -79,22 +81,30 @@ public class SidebarController {
 
     @FXML
     private void handleHomeAction() {
-        if (onNavigate != null) onNavigate.accept(ViewType.HOME);
+        if (onNavigate != null) {
+            onNavigate.accept(ViewType.HOME);
+        }
     }
 
     @FXML
     private void handleMusicLibraryAction() {
-        if (onNavigate != null) onNavigate.accept(ViewType.MUSIC);
+        if (onNavigate != null) {
+            onNavigate.accept(ViewType.MUSIC);
+        }
     }
 
     @FXML
     private void handlePlayQueueAction() {
-        if (onNavigate != null) onNavigate.accept(ViewType.QUEUE);
+        if (onNavigate != null) {
+            onNavigate.accept(ViewType.QUEUE);
+        }
     }
 
     @FXML
     private void handlePlaylistAction() {
-        if (onNavigate != null) onNavigate.accept(ViewType.PLAYLISTS);
+        if (onNavigate != null) {
+            onNavigate.accept(ViewType.PLAYLISTS);
+        }
     }
 
     /** Mostra il menu dei temi sotto il pulsante 🎨. */

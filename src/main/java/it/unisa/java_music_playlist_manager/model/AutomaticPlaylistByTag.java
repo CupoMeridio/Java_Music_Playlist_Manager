@@ -31,7 +31,7 @@ public class AutomaticPlaylistByTag extends Playlist {
         this(null, title, 0, filterTag);
     }
 
-   @Override
+    @Override
     public List<Track> getTracks() {
         // Interroga la library risolta (o il Singleton di fallback) in tempo reale
         return resolveLibrary().getTracks().stream()
