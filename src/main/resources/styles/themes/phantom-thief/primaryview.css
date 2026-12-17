@@ -32,6 +32,19 @@
         linear-gradient(from 0% 0% to 100% 0%, #000000 0%, #000000 72%, #151515 100%);
     -fx-font-family: "Impact", "Arial Black", "Segoe UI", sans-serif;
     -fx-font-size: 13px;
+
+    /* Colori che modena.css userebbe per focus, selezione e liste */
+    -fx-accent: #D11A2A;
+    -fx-focus-color: #D11A2A;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: #D11A2A;
+    -fx-selection-bar-non-focused: #D11A2A;
+    -fx-selection-bar-text: #FFFFFF;
+    -fx-cell-focus-inner-border: #D11A2A;
+    -fx-cell-hover-color: #FFFF00;
+    -fx-control-inner-background: #FFFFFF;
+    -fx-control-inner-background-alt: #FFFFFF;
+    -fx-box-border: #000000;
 }
 
 .label {

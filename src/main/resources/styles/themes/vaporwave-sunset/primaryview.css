@@ -6,6 +6,19 @@
     -fx-background-color: linear-gradient(to bottom, #fde8d8, #f5c5d0, #e8b4e0);
     -fx-font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
     -fx-font-size: 13px;
+
+    /* Colori che modena.css userebbe per focus, selezione e liste */
+    -fx-accent: #b967ff;
+    -fx-focus-color: #b967ff;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: #b967ff;
+    -fx-selection-bar-non-focused: #b967ff;
+    -fx-selection-bar-text: #ffffff;
+    -fx-cell-focus-inner-border: #b967ff;
+    -fx-cell-hover-color: rgba(1, 205, 254, 0.18);
+    -fx-control-inner-background: #fff8f5;
+    -fx-control-inner-background-alt: #fff8f5;
+    -fx-box-border: #c87896;
 }
 
 .label {

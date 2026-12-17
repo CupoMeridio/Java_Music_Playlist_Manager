@@ -256,3 +256,34 @@
 .home-table .table-cell {
     -fx-alignment: CENTER;
 }
+
+/* Parti che modena.css disegna con colori propri: qui usano le variabili
+ * definite nel blocco .root di ciascun tema. */
+.text-input {
+    -fx-highlight-fill: -fx-selection-bar;
+    -fx-highlight-text-fill: -fx-selection-bar-text;
+}
+
+.check-box > .box {
+    -fx-background-color: derive(-fx-box-border, -30%), -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+}
+
+.check-box:focused > .box {
+    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
+}
+
+.check-box:selected > .box > .mark {
+    -fx-background-color: -fx-text-inner-color;
+}
+
+.table-view .column-header-background .filler,
+.table-view .show-hide-columns-button {
+    -fx-background-color: transparent;
+}
+
+/* Testo delle righe selezionate leggibile anche quando il controllo perde il focus. */
+.list-cell:filled:selected,
+.table-row-cell:filled:selected .table-cell {
+    -fx-text-fill: -fx-selection-bar-text;
+}

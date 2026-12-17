@@ -13,8 +13,6 @@
 
 .root {
     -fx-background-color: #0D1410;
-    -fx-control-inner-background: #0D1410;
-    -fx-control-inner-background-alt: #0D1410;
     -fx-base: #0D1410;
     -fx-background: #0D1410;
     -fx-text-inner-color: #00FF41;
@@ -22,6 +20,19 @@
     -fx-text-fill: #00FF41;
     -fx-font-family: "Consolas", "Lucida Console", "Courier New", monospace;
     -fx-font-size: 13px;
+
+    /* Colori che modena.css userebbe per focus, selezione e liste */
+    -fx-accent: #00FF41;
+    -fx-focus-color: #00FF41;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: #1A2E1E;
+    -fx-selection-bar-non-focused: #1A2E1E;
+    -fx-selection-bar-text: #00FF41;
+    -fx-cell-focus-inner-border: #1A2E1E;
+    -fx-cell-hover-color: #1A2E1E;
+    -fx-control-inner-background: #0D1410;
+    -fx-control-inner-background-alt: #0D1410;
+    -fx-box-border: #00FF41;
 }
 
 .ikonli-font-icon {
