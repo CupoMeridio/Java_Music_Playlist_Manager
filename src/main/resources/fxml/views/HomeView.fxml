@@ -59,7 +59,7 @@
          <children>
             <Label text="Brani più riprodotti" />
 
-            <TableView fx:id="topTracksTable" prefHeight="240.0">
+            <TableView fx:id="topTracksTable" styleClass="home-table" prefHeight="240.0">
                <columns>
                   <TableColumn fx:id="topTrackRankColumn" prefWidth="45.0" text="#" />
                   <TableColumn fx:id="topTrackTitleColumn" prefWidth="220.0" text="Titolo" />
@@ -78,7 +78,7 @@
          <children>
             <Label text="Playlist più riprodotte" />
 
-            <TableView fx:id="topPlayedPlaylistsTable" prefHeight="240.0">
+            <TableView fx:id="topPlayedPlaylistsTable" styleClass="home-table" prefHeight="240.0">
                <columns>
                   <TableColumn fx:id="topPlayedPlaylistRankColumn" prefWidth="45.0" text="#" />
                   <TableColumn fx:id="topPlayedPlaylistNameColumn" prefWidth="250.0" text="Nome Playlist" />
@@ -97,7 +97,7 @@
          <children>
             <Label text="Playlist per numero di brani" />
 
-            <TableView fx:id="topPlaylistsTable" prefHeight="240.0">
+            <TableView fx:id="topPlaylistsTable" styleClass="home-table" prefHeight="240.0">
                <columns>
                   <TableColumn fx:id="topPlaylistRankColumn" prefWidth="45.0" text="#" />
                   <TableColumn fx:id="topPlaylistNameColumn" prefWidth="250.0" text="Nome Playlist" />

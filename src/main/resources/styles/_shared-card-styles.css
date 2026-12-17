@@ -251,3 +251,8 @@
     -fx-icon-color: #1DB954;
     -fx-icon-size: 12px;
 }
+
+/* Tabelle della Home: testo delle celle centrato, come le intestazioni. */
+.home-table .table-cell {
+    -fx-alignment: CENTER;
+}

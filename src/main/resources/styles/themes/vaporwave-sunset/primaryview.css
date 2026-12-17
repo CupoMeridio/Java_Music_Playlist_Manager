@@ -135,6 +135,8 @@
     -fx-border-radius: 18px;
     -fx-background-radius: 18px;
     -fx-border-width: 1px;
+    /* tiene gli elementi squadrati dentro gli angoli arrotondati */
+    -fx-padding: 6px;
 }
 
 .combo-box-popup .list-cell {
@@ -160,6 +162,8 @@
     -fx-table-cell-border-color: rgba(200, 120, 150, 0.25);
     -fx-border-color: rgba(200, 120, 150, 0.25);
     -fx-border-width: 1px;
+    /* tiene gli elementi squadrati dentro gli angoli arrotondati */
+    -fx-padding: 8px;
 }
 
 .table-view.reorder-mode .table-row-cell {

@@ -63,6 +63,8 @@
     -fx-border-width: 1px;
     -fx-background-radius: 24px;
     -fx-border-radius: 24px;
+    /* tiene gli elementi squadrati dentro gli angoli arrotondati */
+    -fx-padding: 8px;
 }
 
 .context-menu .label {
