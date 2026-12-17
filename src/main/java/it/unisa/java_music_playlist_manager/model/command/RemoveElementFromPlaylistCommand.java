@@ -11,6 +11,7 @@ import it.unisa.java_music_playlist_manager.model.Playable;
 public class RemoveElementFromPlaylistCommand implements Command {
     private final MutablePlaylist playlist;
     private final Playable element;
+    private int position;
 
     public RemoveElementFromPlaylistCommand(MutablePlaylist playlist, Playable element) {
         this.playlist = playlist;
@@ -19,13 +20,14 @@ public class RemoveElementFromPlaylistCommand implements Command {
 
     @Override
     public void execute() {
+        position = playlist.indexOf(element);
         playlist.remove(element);
         Library.getInstance().notifyObservers();
     }
 
     @Override
     public void undo() {
-        playlist.add(element);
+        playlist.insert(position, element);
         Library.getInstance().notifyObservers();
     }
 }

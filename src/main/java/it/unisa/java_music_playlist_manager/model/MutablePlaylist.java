@@ -13,6 +13,12 @@ public interface MutablePlaylist extends Playable {
     /** Rimuove un elemento dalla playlist */
     void remove(Playable element);
 
+    /** Posizione dell'elemento, oppure -1 se non è contenuto direttamente. */
+    int indexOf(Playable element);
+
+    /** Inserisce l'elemento nella posizione indicata, o in fondo se non esiste più. */
+    void insert(int index, Playable element);
+
     /** Rimuove un brano specifico dalla playlist */
     void removeTrack(Track track);
 

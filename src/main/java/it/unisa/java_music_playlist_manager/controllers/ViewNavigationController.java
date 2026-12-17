@@ -1,5 +1,8 @@
 package it.unisa.java_music_playlist_manager.controllers;
 
+import it.unisa.java_music_playlist_manager.model.Library;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import it.unisa.java_music_playlist_manager.HomeController;
 import it.unisa.java_music_playlist_manager.model.Playlist;
 import it.unisa.java_music_playlist_manager.model.Track;
@@ -25,6 +28,9 @@ public class ViewNavigationController {
 
     private final Label viewTitleLabel;
     private final Button actionButton;
+    private final Button backButton;
+    /** Playlist attraversate per arrivare a quella aperta, la più recente in testa. */
+    private final Deque<Playlist> openedContainers = new ArrayDeque<>();
     private final HBox controlsBar;
     private final Button undoButton;
     private final Button playPlaylistButton;
@@ -44,7 +50,7 @@ public class ViewNavigationController {
     private final Runnable updatePlayPlaylistButtonState;
 
     public ViewNavigationController(
-            Label viewTitleLabel, Button actionButton, HBox controlsBar,
+            Label viewTitleLabel, Button actionButton, Button backButton, HBox controlsBar,
             Button undoButton, Button playPlaylistButton, ComboBox<TrackSortOption> sortComboBox,
             ToggleButton viewToggleButton, ToggleButton reorderButton,
             TableView<Track> trackTableView, GridView<Track> trackCardGridView,
@@ -55,6 +61,7 @@ public class ViewNavigationController {
         
         this.viewTitleLabel = viewTitleLabel;
         this.actionButton = actionButton;
+        this.backButton = backButton;
         this.controlsBar = controlsBar;
         this.undoButton = undoButton;
         this.playPlaylistButton = playPlaylistButton;
@@ -151,6 +158,28 @@ public class ViewNavigationController {
     }
 
     public void openPlaylistDetail(Playlist playlist) {
+        if (currentOpenedPlaylist == null) {
+            openedContainers.clear();
+        } else {
+            openedContainers.push(currentOpenedPlaylist);
+        }
+        showPlaylistDetail(playlist);
+    }
+
+    /** Torna alla playlist da cui si è arrivati, oppure all'elenco delle playlist. */
+    public void goBack() {
+        while (!openedContainers.isEmpty()) {
+            Playlist previous = openedContainers.pop();
+            // una playlist nel percorso può essere stata eliminata con un annullamento
+            if (Library.getInstance().getPlaylists().contains(previous)) {
+                showPlaylistDetail(previous);
+                return;
+            }
+        }
+        handlePlaylistAction();
+    }
+
+    private void showPlaylistDetail(Playlist playlist) {
         currentOpenedPlaylist = playlist;
         enterView(ViewType.PLAYLIST_DETAIL, playlist.getTitle());
         Nodes.setShown(false, actionButton);
@@ -172,6 +201,7 @@ public class ViewNavigationController {
         boolean isTrackSection = currentViewType == ViewType.MUSIC
                 || currentViewType == ViewType.PLAYLIST_DETAIL;
 
+        Nodes.setShown(currentViewType == ViewType.PLAYLIST_DETAIL, backButton);
         Nodes.setShown(isEditableSection, undoButton);
         Nodes.setShown(isPlaylistListSection, playPlaylistButton);
         Nodes.setShown(isTrackSection, sortComboBox, viewToggleButton);

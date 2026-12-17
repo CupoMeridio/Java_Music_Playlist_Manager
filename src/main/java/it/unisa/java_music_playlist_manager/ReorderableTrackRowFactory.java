@@ -102,7 +102,7 @@ public class ReorderableTrackRowFactory implements Callback<TableView<Track>, Ta
             PlaybackManager manager = PlaybackManager.getInstance();
             Track before = manager.getCurrentTrack();
 
-            playlist.moveElement(from, to);
+            playlist.moveTrack(from, to);
             Library.getInstance().notifyObservers();
 
             // Se nella posizione corrente c'è ora un altro brano, va riavviata la riproduzione

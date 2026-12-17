@@ -1,5 +1,7 @@
 package it.unisa.java_music_playlist_manager.view;
 
+import it.unisa.java_music_playlist_manager.model.Playable;
+import it.unisa.java_music_playlist_manager.model.ManualPlaylist;
 import it.unisa.java_music_playlist_manager.model.Playlist;
 import it.unisa.java_music_playlist_manager.model.Track;
 import java.util.ArrayList;
@@ -24,7 +26,7 @@ public final class ContextMenuManager {
 
         void onDeleteTrack(Track track);
 
-        void onAddTrackToPlaylist(Track track);
+        void onAddToPlaylist(Playable element);
 
         void onAddTrackToQueue(Track track);
 
@@ -34,7 +36,7 @@ public final class ContextMenuManager {
 
         void onAddPlaylistToQueue(Playlist playlist);
 
-        void onRemoveFromPlaylist(Track track, Playlist playlist);
+        void onRemoveFromPlaylist(Playable element, Playlist playlist);
 
         Playlist getCurrentOpenedPlaylist();
     }
@@ -71,10 +73,11 @@ public final class ContextMenuManager {
             List<MenuItem> items = new ArrayList<>(List.of(
                     item("Modifica brano", () -> actions.onEditTrack(track)),
                     item("Elimina brano", () -> actions.onDeleteTrack(track)),
-                    item("Aggiungi a playlist", () -> actions.onAddTrackToPlaylist(track)),
+                    item("Aggiungi a playlist", () -> actions.onAddToPlaylist(track)),
                     item("Aggiungi brano alla coda", () -> actions.onAddTrackToQueue(track))));
             Playlist opened = actions.getCurrentOpenedPlaylist();
-            if (opened != null && opened.isManuallyEditable()) {
+            // i brani delle sotto-playlist si rimuovono da lì, non dal contenitore
+            if (opened instanceof ManualPlaylist manual && manual.contains(track)) {
                 items.add(item("Rimuovi dalla playlist", () -> actions.onRemoveFromPlaylist(track, opened)));
             }
             return items;
@@ -90,6 +93,7 @@ public final class ContextMenuManager {
             installRowMenu(tv, row, playlist -> List.of(
                     item("Modifica playlist", () -> actions.onEditPlaylist(playlist)),
                     item("Elimina playlist", () -> actions.onDeletePlaylist(playlist)),
+                    item("Aggiungi a playlist", () -> actions.onAddToPlaylist(playlist)),
                     item("Aggiungi playlist alla coda", () -> actions.onAddPlaylistToQueue(playlist))));
             return row;
         });
@@ -99,6 +103,18 @@ public final class ContextMenuManager {
      * Esegue l'azione al doppio click sulla riga selezionata, ignorando i click
      * su aree vuote o sull'intestazione.
      */
+    /** Menu delle sotto-playlist mostrate nel dettaglio di una playlist. */
+    public static void setupSubPlaylistContextMenu(TableView<Playlist> table, ContextMenuActions actions) {
+        table.setRowFactory(tv -> {
+            TableRow<Playlist> row = new TableRow<>();
+            installRowMenu(tv, row, playlist -> List.of(
+                    item("Aggiungi playlist alla coda", () -> actions.onAddPlaylistToQueue(playlist)),
+                    item("Rimuovi dalla playlist",
+                            () -> actions.onRemoveFromPlaylist(playlist, actions.getCurrentOpenedPlaylist()))));
+            return row;
+        });
+    }
+
     public static <T> void onRowDoubleClick(TableView<T> table, Consumer<T> action) {
         table.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2 && event.getButton() == MouseButton.PRIMARY) {

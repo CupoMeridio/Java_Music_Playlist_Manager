@@ -44,6 +44,7 @@ public class JsonLibraryDAO implements LibraryDAO{
             return lib;
         }
         mapper.readerForUpdating(lib).readValue(file);
+        lib.resolveSharedElements();
         return lib;
     }
     

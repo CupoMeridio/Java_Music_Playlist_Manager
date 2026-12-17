@@ -1,5 +1,6 @@
 package it.unisa.java_music_playlist_manager.view;
 
+import it.unisa.java_music_playlist_manager.model.Playable;
 import it.unisa.java_music_playlist_manager.ThemeManager;
 import it.unisa.java_music_playlist_manager.model.Library;
 import it.unisa.java_music_playlist_manager.model.ManualPlaylist;
@@ -50,26 +51,27 @@ public class PlaylistDialogService {
                 });
     }
 
-    public void openAddTrackToPlaylistDialog(Track track) {
-        List<Playlist> playlists = Library.getInstance().getPlaylists().stream()
-                .filter(Playlist::isManuallyEditable)
+    public void openAddToPlaylistDialog(Playable element) {
+        List<ManualPlaylist> playlists = Library.getInstance().getPlaylists().stream()
+                .filter(ManualPlaylist.class::isInstance)
+                .map(ManualPlaylist.class::cast)
+                .filter(playlist -> playlist.canContain(element))
                 .toList();
+
         if (playlists.isEmpty()) {
             showAlert(Alert.AlertType.INFORMATION, "Nessuna playlist", "Non ci sono playlist disponibili",
-                    "Crea prima una playlist.");
+                    element instanceof Track ? "Crea prima una playlist."
+                            : "Serve un'altra playlist manuale che non crei un ciclo.");
             return;
         }
 
-        ChoiceDialog<Playlist> dialog = new ChoiceDialog<>(playlists.get(0), playlists);
+        ChoiceDialog<ManualPlaylist> dialog = new ChoiceDialog<>(playlists.get(0), playlists);
         dialog.setTitle("Aggiungi a playlist");
         dialog.setHeaderText("Scegli la playlist");
         dialog.setContentText("Playlist:");
 
-        ThemeManager.getInstance().showThemedDialog(dialog).ifPresent(playlist -> {
-            if (playlist instanceof ManualPlaylist manualPlaylist) {
-                UndoManager.getInstance().executeCommand(new AddElementToPlaylistCommand(manualPlaylist, track));
-            }
-        });
+        ThemeManager.getInstance().showThemedDialog(dialog).ifPresent(playlist ->
+                UndoManager.getInstance().executeCommand(new AddElementToPlaylistCommand(playlist, element)));
     }
 
     private void openCreateAutomaticPlaylistDialog() {

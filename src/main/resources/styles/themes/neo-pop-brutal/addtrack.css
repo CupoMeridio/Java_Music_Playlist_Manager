@@ -99,4 +99,6 @@
 #addTrackTagComboBox > .combo-box {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
+    /* sfondo trasparente: l'ombra ereditata da .combo-box finirebbe sul testo */
+    -fx-effect: null;
 }

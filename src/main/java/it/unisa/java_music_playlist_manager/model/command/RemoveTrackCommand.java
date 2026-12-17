@@ -1,12 +1,12 @@
 package it.unisa.java_music_playlist_manager.model.command;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import it.unisa.java_music_playlist_manager.model.Library;
 import it.unisa.java_music_playlist_manager.model.ManualPlaylist;
 import it.unisa.java_music_playlist_manager.model.Playlist;
 import it.unisa.java_music_playlist_manager.model.Track;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Comando per la rimozione di un brano dalla {@link Library}.
@@ -16,7 +16,8 @@ import java.util.List;
 public class RemoveTrackCommand implements Command {
     private final Library library;
     private final Track track;
-    private final List<ManualPlaylist> affectedPlaylists = new ArrayList<>();
+    /** Contenitori dell'elemento rimosso, con la posizione che vi occupava. */
+    private final Map<ManualPlaylist, Integer> affectedPlaylists = new LinkedHashMap<>();
 
     public RemoveTrackCommand(Library library, Track track) {
         this.library = library;
@@ -28,20 +29,15 @@ public class RemoveTrackCommand implements Command {
         // Prima di rimuovere, memorizzo in quali playlist manuali si trovava il brano
         for (Playlist p : library.getPlaylists()) {
             if (p instanceof ManualPlaylist mp && mp.contains(track)) {
-                affectedPlaylists.add(mp);
+                affectedPlaylists.put(mp, mp.indexOf(track));
             }
         }
         library.removeTrack(track);
     }
 
-    @Override
     public void undo() {
-        // Ripristino nella libreria
         library.addTrack(track);
-        // Ripristino a cascata nelle singole playlist manuali
-        for (ManualPlaylist mp : affectedPlaylists) {
-            mp.addTrack(track);
-        }
+        affectedPlaylists.forEach((playlist, position) -> playlist.insert(position, track));
         library.notifyObservers(); // Forza l'aggiornamento grafico generale
     }
 }

@@ -1,5 +1,6 @@
 package it.unisa.java_music_playlist_manager.controllers;
 
+import it.unisa.java_music_playlist_manager.model.ManualPlaylist;
 import it.unisa.java_music_playlist_manager.AddTrackController;
 import it.unisa.java_music_playlist_manager.HomeController;
 import it.unisa.java_music_playlist_manager.PlayerController;
@@ -150,6 +151,7 @@ public class PrimaryViewController implements Observer {
      * Coda o Playlist aperta).
      */
     private void refreshTableData() {
+        refreshSubPlaylists();
         TableSortStateMemento sortState = captureSortState();
 
         TrackSortOption sortOption = (sortComboBox != null && sortComboBox.getValue() != null)
@@ -175,6 +177,18 @@ public class PrimaryViewController implements Observer {
         }
 
         restoreSortState(sortState);
+    }
+
+    /** Mostra le sotto-playlist della playlist aperta, se ne ha. */
+    private void refreshSubPlaylists() {
+        List<Playlist> subPlaylists = viewNavigationController != null
+                && viewNavigationController.getCurrentOpenedPlaylist() instanceof ManualPlaylist opened
+                        ? opened.getSubPlaylists()
+                        : List.of();
+        subPlaylistTableView.setItems(javafx.collections.FXCollections.observableArrayList(
+                LibrarySearchService.filterPlaylists(subPlaylists, searchQuery)));
+        subPlaylistTableView.refresh();
+        Nodes.setShown(!subPlaylists.isEmpty(), subPlaylistTableView);
     }
 
     /** Filtra, ordina e mostra i brani nella tabella e, se attive, nelle schede. */
@@ -286,6 +300,9 @@ public class PrimaryViewController implements Observer {
     @FXML
     private Button actionButton;
     @FXML
+    private Button backButton;
+
+    @FXML
     private Button undoButton;
     @FXML
     private HBox controlsBar;
@@ -312,6 +329,9 @@ public class PrimaryViewController implements Observer {
      * Configura i listener, i menu contestuali e le callback tra controller.
      */
     @FXML
+    private TableView<Playlist> subPlaylistTableView;
+
+    @FXML
     public void initialize() {
         // Validazione fail-fast dei componenti FXML obbligatori: trackTableView è un
         // componente centrale iniettato da primaryView.fxml e viene passato a
@@ -323,7 +343,7 @@ public class PrimaryViewController implements Observer {
         PlaybackManager.getInstance().attach(this);
 
         viewNavigationController = new it.unisa.java_music_playlist_manager.controllers.ViewNavigationController(
-                viewTitleLabel, actionButton, controlsBar,
+                viewTitleLabel, actionButton, backButton, controlsBar,
                 undoButton, playPlaylistButton, sortComboBox,
                 viewToggleButton, reorderButton,
                 trackTableView, trackCardGridView,
@@ -351,7 +371,10 @@ public class PrimaryViewController implements Observer {
                     }
                 });
 
-        sidebarController.setOnNavigate(viewNavigationController::handleNavigate);
+        sidebarController.setOnNavigate(viewType -> {
+            viewNavigationController.handleNavigate(viewType);
+            refreshSubPlaylists();
+        });
         sidebarController.setOnSearchQueryChange(this::handleSearchQueryChange);
         playerBarController.setOnPlayPauseClicked(playbackCoordinator::handlePlayPauseAction);
         playerBarController.setOnPlayerStateChanged(playbackCoordinator::syncTableSelection);
@@ -392,6 +415,11 @@ public class PrimaryViewController implements Observer {
 
         ContextMenuManager.setupPlaylistContextMenu(playlistTableView, libraryActionsHandler);
 
+        subPlaylistTableView.getColumns().setAll(
+                it.unisa.java_music_playlist_manager.view.TableColumnFactory.createPlaylistColumns());
+        ContextMenuManager.setupSubPlaylistContextMenu(subPlaylistTableView, libraryActionsHandler);
+        ContextMenuManager.onRowDoubleClick(subPlaylistTableView, viewNavigationController::openPlaylistDetail);
+
         ContextMenuManager.onRowDoubleClick(trackTableView, playbackCoordinator::handleStartTrackPlayback);
 
         if (playlistTableView != null) {
@@ -410,7 +438,7 @@ public class PrimaryViewController implements Observer {
         viewNavigationController.handleMusicLibraryAction();
         playbackCoordinator.updatePlayerUI();
 
-        Stream.of(actionButton, undoButton, playPlaylistButton, reorderButton)
+        Stream.of(actionButton, backButton, undoButton, playPlaylistButton, reorderButton)
                 .filter(Objects::nonNull)
                 .forEach(it.unisa.java_music_playlist_manager.view.SnapMotion::attach);
         if (sortComboBox != null) {
@@ -447,6 +475,11 @@ public class PrimaryViewController implements Observer {
                 }
             });
         }
+    }
+
+    @FXML
+    private void handleBackAction() {
+        viewNavigationController.goBack();
     }
 
     @FXML

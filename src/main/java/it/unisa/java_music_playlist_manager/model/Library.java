@@ -100,6 +100,11 @@ public class Library extends AbstractSubject {
         boolean isRemoved = this.playlists.remove(playlist);
 
         if (isRemoved) {
+            for (Playlist container : this.playlists) {
+                if (container instanceof ManualPlaylist manualPlaylist) {
+                    manualPlaylist.remove(playlist);
+                }
+            }
             notifyObservers();
         }
 
@@ -108,5 +113,25 @@ public class Library extends AbstractSubject {
 
     public List<Playlist> getPlaylists() {
         return new ArrayList<>(playlists);
+    }
+
+    /**
+     * Il JSON salva una copia di ogni elemento contenuto in una playlist: questo
+     * metodo la sostituisce con il brano o la playlist della libreria, così che
+     * le modifiche si propaghino ovunque.
+     */
+    public void resolveSharedElements() {
+        for (Playlist playlist : playlists) {
+            if (playlist instanceof ManualPlaylist manualPlaylist) {
+                manualPlaylist.getElements().replaceAll(element -> element instanceof Track
+                        ? shared(tracks, element)
+                        : shared(playlists, element));
+            }
+        }
+    }
+
+    private static Playable shared(List<? extends Playable> items, Playable element) {
+        int index = items.indexOf(element);
+        return index < 0 ? element : items.get(index);
     }
 }

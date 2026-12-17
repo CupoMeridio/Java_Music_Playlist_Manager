@@ -1,5 +1,6 @@
 package it.unisa.java_music_playlist_manager.controllers;
 
+import it.unisa.java_music_playlist_manager.model.Playable;
 import it.unisa.java_music_playlist_manager.ThemeManager;
 import it.unisa.java_music_playlist_manager.model.Library;
 import it.unisa.java_music_playlist_manager.model.ManualPlaylist;
@@ -53,12 +54,11 @@ public class LibraryActionsHandler implements ContextMenuManager.ContextMenuActi
         }
     }
 
-    @Override
-    public void onAddTrackToPlaylist(Track selectedTrack) {
-        if (selectedTrack == null) {
+    public void onAddToPlaylist(Playable element) {
+        if (element == null) {
             return;
         }
-        dialogService.openAddTrackToPlaylistDialog(selectedTrack);
+        dialogService.openAddToPlaylistDialog(element);
     }
 
     @Override
@@ -95,10 +95,9 @@ public class LibraryActionsHandler implements ContextMenuManager.ContextMenuActi
         }
     }
 
-    @Override
-    public void onRemoveFromPlaylist(Track selectedTrack, Playlist currentOpenedPlaylist) {
-        if (selectedTrack != null && currentOpenedPlaylist instanceof ManualPlaylist manualPlaylist) {
-            Command removeCmd = new RemoveElementFromPlaylistCommand(manualPlaylist, selectedTrack);
+    public void onRemoveFromPlaylist(Playable element, Playlist currentOpenedPlaylist) {
+        if (element != null && currentOpenedPlaylist instanceof ManualPlaylist manualPlaylist) {
+            Command removeCmd = new RemoveElementFromPlaylistCommand(manualPlaylist, element);
             UndoManager.getInstance().executeCommand(removeCmd);
         }
     }
