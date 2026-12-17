@@ -6,6 +6,7 @@ import it.unisa.java_music_playlist_manager.model.command.AddMultipleTracksComma
 import it.unisa.java_music_playlist_manager.model.command.Command;
 import it.unisa.java_music_playlist_manager.model.command.UndoManager;
 import it.unisa.java_music_playlist_manager.services.TrackMetadataExtractor;
+import it.unisa.java_music_playlist_manager.utils.AudioFiles;
 
 import java.io.File;
 import java.io.IOException;
@@ -42,16 +43,8 @@ public class TrackImportController {
     }
 
     public void handleAddFiles() {
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Seleziona File Audio");
-        File userHome = new File(System.getProperty("user.home"));
-        File musicDir = new File(userHome, "Music");
-        if (!musicDir.exists() || !musicDir.isDirectory()) {
-            musicDir = new File(userHome, "Musica");
-        }
-        fileChooser.setInitialDirectory((musicDir.exists() && musicDir.isDirectory()) ? musicDir : userHome);
-        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("File Audio", "*.mp3", "*.wav", "*.m4a"));
-        
+        FileChooser fileChooser = AudioFiles.newFileChooser();
+
         List<File> files = fileChooser.showOpenMultipleDialog(ownerWindow);
         if (files != null && !files.isEmpty()) {
             processMultipleFilesAsync(files);
@@ -61,22 +54,14 @@ public class TrackImportController {
     public void handleAddFolder() {
         DirectoryChooser dirChooser = new DirectoryChooser();
         dirChooser.setTitle("Seleziona Cartella Musicale");
-        File userHome = new File(System.getProperty("user.home"));
-        File musicDir = new File(userHome, "Music");
-        if (!musicDir.exists() || !musicDir.isDirectory()) {
-            musicDir = new File(userHome, "Musica");
-        }
-        dirChooser.setInitialDirectory((musicDir.exists() && musicDir.isDirectory()) ? musicDir : userHome);
+        dirChooser.setInitialDirectory(AudioFiles.musicDirectory());
         
         File dir = dirChooser.showDialog(ownerWindow);
         if (dir != null) {
             try (Stream<Path> paths = Files.walk(dir.toPath())) {
                 List<File> files = paths.filter(Files::isRegularFile)
                     .map(Path::toFile)
-                    .filter(f -> {
-                        String name = f.getName().toLowerCase();
-                        return name.endsWith(".mp3") || name.endsWith(".wav") || name.endsWith(".m4a");
-                    })
+                    .filter(AudioFiles::isSupported)
                     .collect(Collectors.toList());
                 if (!files.isEmpty()) {
                     processMultipleFilesAsync(files);

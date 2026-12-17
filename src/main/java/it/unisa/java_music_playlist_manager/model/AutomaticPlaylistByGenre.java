@@ -1,16 +1,12 @@
-
 package it.unisa.java_music_playlist_manager.model;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.util.List;
-import java.util.stream.Collectors;
 
 /**
- * Prodotto concreto di {@link Playlist} automatica che raggruppa dinamicamente le tracce
- * in base a uno specifico genere musicale.
+ * Playlist automatica che raggruppa i brani di uno specifico genere musicale.
  */
-public class AutomaticPlaylistByGenre extends Playlist {
+public class AutomaticPlaylistByGenre extends AutomaticPlaylist {
 
     private final String genreFilter;
 
@@ -23,19 +19,16 @@ public class AutomaticPlaylistByGenre extends Playlist {
         super(id, title, playCount);
         this.genreFilter = genreFilter;
     }
-    
+
     public AutomaticPlaylistByGenre(String title, String genreFilter) {
         this(null, title, 0, genreFilter);
     }
 
     @Override
-    public List<Track> getTracks() {
-        return resolveLibrary().getTracks().stream()
-                .filter(track -> track.getGenre() != null)
-                .filter(track -> track.getGenre().equalsIgnoreCase(genreFilter))
-                .collect(Collectors.toList());
+    protected boolean matches(Track track) {
+        return track.getGenre() != null && track.getGenre().equalsIgnoreCase(genreFilter);
     }
-    
+
     public String getGenreFilter() {
         return genreFilter;
     }

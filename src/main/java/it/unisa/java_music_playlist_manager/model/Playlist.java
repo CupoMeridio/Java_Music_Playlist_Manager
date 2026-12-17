@@ -48,10 +48,6 @@ public abstract class Playlist implements Playable {
         this.playCount = playCount;
     }
 
-    public Playlist(String title) {
-        this(null, title, 0);
-    }
-
     /**
      * Imposta un riferimento esplicito a una Library.
      * Usato per Dependency Injection (es. nei test).
@@ -84,10 +80,6 @@ public abstract class Playlist implements Playable {
             throw new IllegalArgumentException("Il titolo non può essere vuoto.");
         }
         this.title = title.trim();
-    }
-
-    public void setPlayCount(int playCount) {
-        this.playCount = playCount;
     }
 
     public String getId() {

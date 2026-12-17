@@ -12,8 +12,8 @@ import java.io.IOException;
  */
 public class JsonLibraryDAO implements LibraryDAO{
 
-    private String path;
-    private ObjectMapper mapper ;
+    private final String path;
+    private final ObjectMapper mapper;
 
 
     public JsonLibraryDAO(String path) {
@@ -25,16 +25,6 @@ public class JsonLibraryDAO implements LibraryDAO{
         mapper.enable(SerializationFeature.INDENT_OUTPUT);
     }
 
-    public void setPath(String path) {
-        this.path = path;
-    }
-
-    public String getPath() {
-        return path;
-    }
-    
-    
-    
     @Override
     public void save(Library lib) throws IOException {
         File path_file = new File(path);

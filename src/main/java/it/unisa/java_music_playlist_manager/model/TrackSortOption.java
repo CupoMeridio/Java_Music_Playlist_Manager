@@ -35,10 +35,6 @@ public enum TrackSortOption {
         return displayName;
     }
 
-    public Comparator<Track> getComparator() {
-        return comparator;
-    }
-
     /**
      * Ordina la lista di tracce fornita secondo il criterio specificato.
      * Se il criterio è INSERTION_ORDER, restituisce una copia dell'ordine originale.

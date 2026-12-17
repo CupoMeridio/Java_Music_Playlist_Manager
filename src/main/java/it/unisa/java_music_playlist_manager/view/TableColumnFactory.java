@@ -66,46 +66,19 @@ public class TableColumnFactory {
             }
         });
 
-        TableColumn<Track, String> titleCol = new TableColumn<>("Titolo");
-        titleCol.setMinWidth(160);
-        titleCol.setPrefWidth(220);
-        titleCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getTitle()));
+        TableColumn<Track, String> titleCol = createColumn("Titolo", 160, 220, Track::getTitle);
+        TableColumn<Track, String> artistCol = createColumn("Artista", 120, 160, Track::getAuthor);
+        TableColumn<Track, String> albumCol = createColumn("Album", 120, 160, Track::getAlbum);
 
-        TableColumn<Track, String> artistCol = new TableColumn<>("Artista");
-        artistCol.setMinWidth(120);
-        artistCol.setPrefWidth(160);
-        artistCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getAuthor()));
-
-        TableColumn<Track, String> albumCol = new TableColumn<>("Album");
-        albumCol.setMinWidth(120);
-        albumCol.setPrefWidth(160);
-        albumCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getAlbum()));
-
-        TableColumn<Track, String> yearCol = new TableColumn<>("Anno");
-        yearCol.setMinWidth(60);
-        yearCol.setPrefWidth(70);
+        TableColumn<Track, String> yearCol = createColumn("Anno", 60, 70,
+                track -> track.getYear() == null ? "" : String.valueOf(track.getYear()));
         yearCol.setMaxWidth(80);
-        yearCol.setCellValueFactory(data -> {
-            Integer year = data.getValue().getYear();
-            if (year == null) {
-                return new SimpleStringProperty("");
-            }
-            return new SimpleStringProperty(String.valueOf(year));
-        });
 
-        TableColumn<Track, String> genreCol = new TableColumn<>("Genere");
-        genreCol.setMinWidth(90);
-        genreCol.setPrefWidth(110);
-        genreCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getGenre()));
+        TableColumn<Track, String> genreCol = createColumn("Genere", 90, 110, Track::getGenre);
 
-        TableColumn<Track, String> durationCol = new TableColumn<>("Durata");
-        durationCol.setMinWidth(65);
-        durationCol.setPrefWidth(75);
+        TableColumn<Track, String> durationCol = createColumn("Durata", 65, 75,
+                track -> TimeFormatUtils.formatDuration(track.getDuration()));
         durationCol.setMaxWidth(85);
-        durationCol.setCellValueFactory(cellData -> {
-            int seconds = cellData.getValue().getDuration();
-            return new SimpleStringProperty(TimeFormatUtils.formatDuration(seconds));
-        });
 
         TableColumn<Track, Set<Tag>> tagCol = new TableColumn<>("Tag");
         tagCol.setMinWidth(120);
@@ -117,8 +90,7 @@ public class TableColumnFactory {
     }
 
     public static List<TableColumn<Playlist, ?>> createPlaylistColumns() {
-        TableColumn<Playlist, String> nameCol = createColumn("Nome Playlist", 350, Playlist::getTitle);
-        nameCol.setMinWidth(200);
+        TableColumn<Playlist, String> nameCol = createColumn("Nome Playlist", 200, 350, Playlist::getTitle);
 
         TableColumn<Playlist, Integer> countCol = new TableColumn<>("Numero Brani");
         countCol.setMinWidth(90);
@@ -126,19 +98,18 @@ public class TableColumnFactory {
         countCol.setMaxWidth(130);
         countCol.setCellValueFactory(data -> new SimpleIntegerProperty(data.getValue().getTrackCount()).asObject());
 
-        TableColumn<Playlist, String> durationCol = new TableColumn<>("Durata Totale");
-        durationCol.setMinWidth(85);
+        TableColumn<Playlist, String> durationCol = createColumn("Durata Totale", 85, 100,
+                playlist -> TimeFormatUtils.formatDuration(playlist.getDuration()));
         durationCol.setMaxWidth(120);
-        durationCol.setPrefWidth(100);
-        durationCol.setCellValueFactory(cellData -> new SimpleStringProperty(
-                TimeFormatUtils.formatDuration(cellData.getValue().getDuration())));
 
         return Arrays.asList(nameCol, countCol, durationCol);
     }
 
-    public static <S> TableColumn<S, String> createColumn(String title, double width, Function<S, String> mapper) {
+    private static <S> TableColumn<S, String> createColumn(String title, double minWidth, double prefWidth,
+            Function<S, String> mapper) {
         TableColumn<S, String> col = new TableColumn<>(title);
-        col.setPrefWidth(width);
+        col.setMinWidth(minWidth);
+        col.setPrefWidth(prefWidth);
         col.setCellValueFactory(data -> new SimpleStringProperty(mapper.apply(data.getValue())));
         return col;
     }

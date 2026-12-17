@@ -2,15 +2,22 @@ package it.unisa.java_music_playlist_manager.view;
 
 import it.unisa.java_music_playlist_manager.model.Playlist;
 import it.unisa.java_music_playlist_manager.model.Track;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import javafx.beans.binding.Bindings;
+import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 
-public class ContextMenuManager {
+/** Interazioni con le righe delle tabelle: menu contestuali e doppio click. */
+public final class ContextMenuManager {
 
     public interface ContextMenuActions {
         void onEditTrack(Track track);
@@ -29,69 +36,49 @@ public class ContextMenuManager {
 
         void onRemoveFromPlaylist(Track track, Playlist playlist);
 
-        boolean isQueueView();
-
         Playlist getCurrentOpenedPlaylist();
     }
 
-    public static void setupTrackContextMenu(TableView<Track> table, ContextMenuActions actions) {
-        if (table == null) {
-            return;
-        }
-        table.setRowFactory(tv -> {
-            TableRow<Track> row = new TableRow<>();
-            row.setOnMousePressed(event -> {
-                if (row.isEmpty() || row.getItem() == null) {
-                    return;
-                }
-                if (event.getButton() == MouseButton.SECONDARY) {
-                    tv.getSelectionModel().select(row.getItem());
-                }
-            });
-            bindTrackContextMenu(row, actions);
-            return row;
-        });
+    private ContextMenuManager() {
     }
 
-    public static void bindTrackContextMenu(TableRow<Track> row, ContextMenuActions actions) {
-        if (row == null || actions == null) {
-            return;
-        }
-        ContextMenu contextMenu = new ContextMenu();
+    public static MenuItem item(String label, Runnable action) {
+        MenuItem item = new MenuItem(label);
+        item.setOnAction(event -> action.run());
+        return item;
+    }
 
-        MenuItem editItem = new MenuItem("Modifica brano");
-        MenuItem deleteItem = new MenuItem("Elimina brano");
-        MenuItem addToPlaylistItem = new MenuItem("Aggiungi a playlist");
-        MenuItem addTrackToQueueItem = new MenuItem("Aggiungi brano alla coda");
-        MenuItem removeFromPlaylistItem = new MenuItem("Rimuovi dalla playlist");
-
-        contextMenu.getItems().addAll(editItem, deleteItem, addToPlaylistItem, addTrackToQueueItem);
-
-        contextMenu.setOnShowing(e -> {
-            Track track = row.getItem();
-            if (track == null || actions.isQueueView()) {
-                e.consume();
-                return;
-            }
-
-            editItem.setOnAction(ev -> actions.onEditTrack(track));
-            deleteItem.setOnAction(ev -> actions.onDeleteTrack(track));
-            addToPlaylistItem.setOnAction(ev -> actions.onAddTrackToPlaylist(track));
-            addTrackToQueueItem.setOnAction(ev -> actions.onAddTrackToQueue(track));
-
-            contextMenu.getItems().setAll(editItem, deleteItem, addToPlaylistItem, addTrackToQueueItem);
-
-            Playlist currentOpenedPlaylist = actions.getCurrentOpenedPlaylist();
-            if (currentOpenedPlaylist != null && currentOpenedPlaylist.isManuallyEditable()) {
-                removeFromPlaylistItem.setOnAction(ev -> actions.onRemoveFromPlaylist(track, currentOpenedPlaylist));
-                contextMenu.getItems().add(removeFromPlaylistItem);
+    /**
+     * Associa a una riga non vuota un menu contestuale le cui voci vengono create
+     * ad ogni apertura per l'elemento mostrato; il tasto destro seleziona la riga.
+     */
+    public static <T> void installRowMenu(TableView<T> table, TableRow<T> row,
+            Function<T, List<MenuItem>> items) {
+        row.setOnMousePressed(event -> {
+            if (!row.isEmpty() && event.getButton() == MouseButton.SECONDARY) {
+                table.getSelectionModel().select(row.getItem());
             }
         });
-
+        // La voce fittizia serve perché JavaFX non mostra (né notifica) un menu vuoto
+        ContextMenu menu = new ContextMenu(new MenuItem());
+        menu.setOnShowing(event -> menu.getItems().setAll(items.apply(row.getItem())));
         row.contextMenuProperty().bind(
-                Bindings.when(row.emptyProperty())
-                        .then((ContextMenu) null)
-                        .otherwise(contextMenu));
+                Bindings.when(row.emptyProperty()).then((ContextMenu) null).otherwise(menu));
+    }
+
+    public static void installTrackMenu(TableView<Track> table, TableRow<Track> row, ContextMenuActions actions) {
+        installRowMenu(table, row, track -> {
+            List<MenuItem> items = new ArrayList<>(List.of(
+                    item("Modifica brano", () -> actions.onEditTrack(track)),
+                    item("Elimina brano", () -> actions.onDeleteTrack(track)),
+                    item("Aggiungi a playlist", () -> actions.onAddTrackToPlaylist(track)),
+                    item("Aggiungi brano alla coda", () -> actions.onAddTrackToQueue(track))));
+            Playlist opened = actions.getCurrentOpenedPlaylist();
+            if (opened != null && opened.isManuallyEditable()) {
+                items.add(item("Rimuovi dalla playlist", () -> actions.onRemoveFromPlaylist(track, opened)));
+            }
+            return items;
+        });
     }
 
     public static void setupPlaylistContextMenu(TableView<Playlist> table, ContextMenuActions actions) {
@@ -100,67 +87,34 @@ public class ContextMenuManager {
         }
         table.setRowFactory(tv -> {
             TableRow<Playlist> row = new TableRow<>();
-            row.setOnMousePressed(event -> {
-                if (row.isEmpty() || row.getItem() == null) {
-                    return;
-                }
-                if (event.getButton() == MouseButton.SECONDARY) {
-                    tv.getSelectionModel().select(row.getItem());
-                }
-            });
-            bindPlaylistContextMenu(row, actions);
+            installRowMenu(tv, row, playlist -> List.of(
+                    item("Modifica playlist", () -> actions.onEditPlaylist(playlist)),
+                    item("Elimina playlist", () -> actions.onDeletePlaylist(playlist)),
+                    item("Aggiungi playlist alla coda", () -> actions.onAddPlaylistToQueue(playlist))));
             return row;
         });
     }
 
-    public static void bindPlaylistContextMenu(TableRow<Playlist> row, ContextMenuActions actions) {
-        if (row == null || actions == null) {
-            return;
-        }
-        ContextMenu contextMenu = new ContextMenu();
-
-        MenuItem editPlaylistItem = new MenuItem("Modifica playlist");
-        MenuItem deletePlaylistItem = new MenuItem("Elimina playlist");
-        MenuItem addPlaylistToQueueItem = new MenuItem("Aggiungi playlist alla coda");
-
-        contextMenu.getItems().addAll(editPlaylistItem, deletePlaylistItem, addPlaylistToQueueItem);
-
-        contextMenu.setOnShowing(e -> {
-            Playlist playlist = row.getItem();
-            if (playlist == null || actions.isQueueView()) {
-                e.consume();
-                return;
+    /**
+     * Esegue l'azione al doppio click sulla riga selezionata, ignorando i click
+     * su aree vuote o sull'intestazione.
+     */
+    public static <T> void onRowDoubleClick(TableView<T> table, Consumer<T> action) {
+        table.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2 && event.getButton() == MouseButton.PRIMARY) {
+                T selected = table.getSelectionModel().getSelectedItem();
+                if (selected != null && isOnRow(event, selected)) {
+                    action.accept(selected);
+                }
             }
-
-            editPlaylistItem.setOnAction(ev -> actions.onEditPlaylist(playlist));
-            deletePlaylistItem.setOnAction(ev -> actions.onDeletePlaylist(playlist));
-            addPlaylistToQueueItem.setOnAction(ev -> actions.onAddPlaylistToQueue(playlist));
         });
-
-        row.contextMenuProperty().bind(
-                Bindings.when(row.emptyProperty())
-                        .then((ContextMenu) null)
-                        .otherwise(contextMenu));
     }
 
-    /**
-     * Verifica che l'evento del mouse sia avvenuto su una TableRow associata
-     * all'elemento selezionato, e non su un'area vuota o sull'intestazione della
-     * tabella.
-     *
-     * @param event        L'evento del mouse catturato dalla tabella.
-     * @param selectedItem L'elemento selezionato nel SelectionModel della tabella.
-     * @return {@code true} se il click è avvenuto sulla riga valida dell'elemento
-     *         selezionato.
-     */
-    public static boolean isClickOnSelectedTableRow(javafx.scene.input.MouseEvent event, Object selectedItem) {
-        if (event == null || selectedItem == null) {
-            return false;
-        }
-        javafx.scene.Node node = event.getPickResult() != null ? event.getPickResult().getIntersectedNode() : null;
+    private static boolean isOnRow(MouseEvent event, Object item) {
+        Node node = event.getPickResult().getIntersectedNode();
         while (node != null) {
-            if (node instanceof javafx.scene.control.TableRow<?> row) {
-                return row.getItem() != null && java.util.Objects.equals(row.getItem(), selectedItem);
+            if (node instanceof TableRow<?> row) {
+                return Objects.equals(row.getItem(), item);
             }
             node = node.getParent();
         }

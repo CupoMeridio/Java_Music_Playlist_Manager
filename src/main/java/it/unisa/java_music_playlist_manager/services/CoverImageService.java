@@ -4,14 +4,18 @@ package it.unisa.java_music_playlist_manager.services;
 
 
 import javafx.scene.image.Image;
-import javafx.concurrent.Task;
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
+import org.jaudiotagger.audio.exceptions.CannotReadException;
+import org.jaudiotagger.audio.exceptions.InvalidAudioFrameException;
+import org.jaudiotagger.audio.exceptions.ReadOnlyFileException;
 import org.jaudiotagger.tag.Tag;
+import org.jaudiotagger.tag.TagException;
 import org.jaudiotagger.tag.images.Artwork;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.IOException;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -70,10 +74,6 @@ public class CoverImageService {
         return instance;
     }
 
-    public Image getDefaultCover() {
-        return defaultCover;
-    }
-
     /**
      * Verifica se un'immagine corrisponde alla copertina di default.
      * È più sicuro del confronto diretto per riferimento (==) qualora
@@ -113,66 +113,47 @@ public class CoverImageService {
             return CompletableFuture.completedFuture(defaultCover);
         }
 
-        // 3. Altrimenti, sottometti il task di lettura I/O al ThreadPool
-        CompletableFuture<Image> future = new CompletableFuture<>();
-
-        Task<Image> loadTask = new Task<>() {
-            @Override
-            protected Image call() throws Exception {
-                try {
-                    File audioFile = new File(filePath);
-                    if (!audioFile.exists()) {
-                        return null;
-                    }
-                    // Nota: il logger di jaudiotagger viene silenziato una sola volta
-                    // all'avvio dell'app (App.init()), non qui in ogni task worker.
-                    AudioFile f = AudioFileIO.read(audioFile);
-                    Tag tag = f.getTag();
-                    if (tag == null) {
-                        return null;
-                    }
-
-                    Artwork artwork = tag.getFirstArtwork();
-                    if (artwork == null) {
-                        return null;
-                    }
-
-                    byte[] imageData = artwork.getBinaryData();
-                    if (imageData == null || imageData.length == 0) {
-                        return null;
-                    }
-
-                    return new Image(new ByteArrayInputStream(imageData));
-                } catch (Exception e) {
-                    return null;
-                }
-            }
-        };
-
-        loadTask.setOnSucceeded(e -> {
-            Image img = loadTask.getValue();
-            if (img != null) {
-                imageCache.put(filePath, img);
-                future.complete(img);
-            } else {
+        // 3. Altrimenti, sottometti la lettura I/O al ThreadPool
+        return CompletableFuture.supplyAsync(() -> {
+            Image image = readArtwork(filePath);
+            if (image == null) {
                 noArtworkPaths.add(filePath);
-                future.complete(defaultCover);
+                return defaultCover;
             }
-        });
+            imageCache.put(filePath, image);
+            return image;
+        }, executorService);
+    }
 
-        loadTask.setOnFailed(e -> {
-            noArtworkPaths.add(filePath);
-            future.complete(defaultCover);
-        });
-
-        future.whenComplete((result, ex) -> {
-            if (future.isCancelled()) {
-                loadTask.cancel();
+    /** @return la copertina incorporata nel file, o null se assente o illeggibile. */
+    private static Image readArtwork(String filePath) {
+        try {
+            File audioFile = new File(filePath);
+            if (!audioFile.exists()) {
+                return null;
             }
-        });
+            // Nota: il logger di jaudiotagger viene silenziato una sola volta
+            // all'avvio dell'app (App.init()), non qui in ogni task worker.
+            AudioFile f = AudioFileIO.read(audioFile);
+            Tag tag = f.getTag();
+            if (tag == null) {
+                return null;
+            }
 
-        executorService.submit(loadTask);
+            Artwork artwork = tag.getFirstArtwork();
+            if (artwork == null) {
+                return null;
+            }
 
-        return future;
+            byte[] imageData = artwork.getBinaryData();
+            if (imageData == null || imageData.length == 0) {
+                return null;
+            }
+
+            return new Image(new ByteArrayInputStream(imageData));
+        } catch (IOException | CannotReadException | TagException
+                | ReadOnlyFileException | InvalidAudioFrameException | RuntimeException e) {
+            return null;
+        }
     }
 }

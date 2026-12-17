@@ -1,47 +1,43 @@
 package it.unisa.java_music_playlist_manager.model.state;
 
 import it.unisa.java_music_playlist_manager.model.PlaybackManager;
-import it.unisa.java_music_playlist_manager.model.Track;
 
 /**
- * Rappresenta lo stato del lettore quando la riproduzione è completamente ferma.
- * In questo stato:
- * - Play: Avvia la riproduzione dalla traccia corrente o dall'inizio della coda.
- * - Stop: Non esegue alcuna azione (già fermo).
- * - Next/Prev: Spostano gli indici della coda senza avviare l'audio.
+ * Lettore fermo: Play avvia la traccia corrente e Next sposta solo l'indice.
+ * Gli altri comandi non hanno effetto.
  */
 public class StoppedState implements PlaybackState {
 
     @Override
     public void play(PlaybackManager context) {
-        Track current = context.getCurrentTrack();
-        if (current != null) {
-            // Passaggio allo stato PlayingState e avvio dell'audio reale
+        if (context.getCurrentTrack() != null) {
             context.changeState(new PlayingState());
             context.triggerRealPlayback();
-        } else {
         }
     }
 
     @Override
-    public void stop(PlaybackManager context) {
+    public void next(PlaybackManager context) {
+        context.advanceTrack();
     }
 
     @Override
-    public void next(PlaybackManager context) {
-        context.advanceTrack(); // Aggiorna solo l'indice della coda
+    public void stop(PlaybackManager context) {
+        // nessuna riproduzione in corso: il comando non ha effetto
     }
-    
+
     @Override
     public void nextPlayable(PlaybackManager context) {
+        // nessuna riproduzione in corso: il comando non ha effetto
     }
 
     @Override
     public void previous(PlaybackManager context) {
+        // nessuna riproduzione in corso: il comando non ha effetto
     }
 
     @Override
     public void previousPlayable(PlaybackManager context) {
+        // nessuna riproduzione in corso: il comando non ha effetto
     }
-
 }

@@ -17,7 +17,7 @@ import javafx.util.Duration;
 
 /**
  * Adapter (implementazione concreta di {@link AudioEngine} basato sul modulo JavaFX Media.
- * Vive nel package {@code ui} perché può dipendere da {@code javafx.media}
+ * Vive nel package {@code services} perché può dipendere da {@code javafx.media}
  * — il layer Model invece non lo fa (Dependency Inversion Principle rispettato).
  * <p>
  * L'adapter traduce:
@@ -51,13 +51,18 @@ public class JavaFXAudioEngine implements AudioEngine {
         };
     }
 
+    private void stopFade() {
+        if (fadeTimeline != null) {
+            fadeTimeline.stop();
+            fadeTimeline = null;
+        }
+    }
+    
     private void fadeInVolume() {
         if (player == null) {
             return;
         }
-        if (fadeTimeline != null) {
-            fadeTimeline.stop();
-        }
+        stopFade();
         double targetVolume = this.volume;
         if (targetVolume <= 0) {
             player.setVolume(0.0);
@@ -79,10 +84,7 @@ public class JavaFXAudioEngine implements AudioEngine {
         // (1) dispose del player precedente (se c'era), per rilasciare handle nativi.
         //     differiamo il dispose sul JavaFX Application Thread per evitare
         //     problemi se siamo dentro a un callback dello stesso player (onEndOfMedia).
-        if (fadeTimeline != null) {
-            fadeTimeline.stop();
-            fadeTimeline = null;
-        }
+        stopFade();
         MediaPlayer oldPlayer = this.player;
         this.player = null;
         this.timeUpdateCallback = onTimeUpdate;
@@ -150,9 +152,7 @@ public class JavaFXAudioEngine implements AudioEngine {
     @Override
     public void play() {
         if (player != null) {
-            if (fadeTimeline != null) {
-                fadeTimeline.stop();
-            }
+            stopFade();
             player.play();
             fadeInVolume();
         }
@@ -161,9 +161,7 @@ public class JavaFXAudioEngine implements AudioEngine {
     @Override
     public void pause() {
         if (player != null) {
-            if (fadeTimeline != null) {
-                fadeTimeline.stop();
-            }
+            stopFade();
             player.setVolume(0.0);
             player.pause();
         }
@@ -172,9 +170,7 @@ public class JavaFXAudioEngine implements AudioEngine {
     @Override
     public void stop() {
         if (player != null) {
-            if (fadeTimeline != null) {
-                fadeTimeline.stop();
-            }
+            stopFade();
             player.setVolume(0.0);
             player.stop();
         }
@@ -182,10 +178,7 @@ public class JavaFXAudioEngine implements AudioEngine {
 
     @Override
     public void dispose() {
-        if (fadeTimeline != null) {
-            fadeTimeline.stop();
-            fadeTimeline = null;
-        }
+        stopFade();
         if (player != null) {
             MediaPlayer p = player;
             player = null;
@@ -211,9 +204,7 @@ public class JavaFXAudioEngine implements AudioEngine {
     public void setVolume(double volume) {
         this.volume = Math.max(0.0, Math.min(1.0, volume));
         if (player != null) {
-            if (fadeTimeline != null) {
-                fadeTimeline.stop();
-            }
+            stopFade();
             player.setVolume(this.volume);
         }
     }

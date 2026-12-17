@@ -2,26 +2,27 @@ package it.unisa.java_music_playlist_manager;
 
 import it.unisa.java_music_playlist_manager.model.Library;
 import it.unisa.java_music_playlist_manager.model.Observer;
+import it.unisa.java_music_playlist_manager.model.Playable;
 import it.unisa.java_music_playlist_manager.model.PlaybackManager;
 import it.unisa.java_music_playlist_manager.model.Playlist;
 import it.unisa.java_music_playlist_manager.model.Track;
 import it.unisa.java_music_playlist_manager.utils.TimeFormatUtils;
 import it.unisa.java_music_playlist_manager.view.ContextMenuManager;
-
 import java.util.Comparator;
 import java.util.List;
-import javafx.beans.property.SimpleIntegerProperty;
-import javafx.beans.property.SimpleStringProperty;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
+import javafx.application.Platform;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
-import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
-import javafx.scene.input.MouseButton;
+
 /**
  * HomeController gestisce la schermata principale dell'applicazione.
  * Mostra le statistiche di riproduzione: brani più ascoltati, playlist più popolari
@@ -32,28 +33,25 @@ import javafx.scene.input.MouseButton;
  */
 public class HomeController implements Observer {
 
-    @FXML private Label greetingLabel;
-
-    // Statistiche rapide
     @FXML private Label totalTracksLabel;
     @FXML private Label totalPlaylistsLabel;
     @FXML private Label totalPlaysLabel;
 
-    // Tabella brani più riprodotti
+    // Brani più riprodotti
     @FXML private TableView<Track> topTracksTable;
     @FXML private TableColumn<Track, Integer> topTrackRankColumn;
     @FXML private TableColumn<Track, String>  topTrackTitleColumn;
     @FXML private TableColumn<Track, String>  topTrackArtistColumn;
     @FXML private TableColumn<Track, Integer> topTrackCountColumn;
 
-    // Tabella playlist più popolari
+    // Playlist con più brani
     @FXML private TableView<Playlist> topPlaylistsTable;
     @FXML private TableColumn<Playlist, Integer> topPlaylistRankColumn;
     @FXML private TableColumn<Playlist, String>  topPlaylistNameColumn;
     @FXML private TableColumn<Playlist, Integer> topPlaylistCountColumn;
     @FXML private TableColumn<Playlist, String>  topPlaylistDurationColumn;
 
-    // Tabella playlist più riprodotte
+    // Playlist più riprodotte
     @FXML private TableView<Playlist> topPlayedPlaylistsTable;
     @FXML private TableColumn<Playlist, Integer> topPlayedPlaylistRankColumn;
     @FXML private TableColumn<Playlist, String>  topPlayedPlaylistNameColumn;
@@ -67,71 +65,60 @@ public class HomeController implements Observer {
     @FXML
     public void initialize() {
         setupColumns();
-        setupTableInteractions();
+        setupTable(topTracksTable, "Riproduci", "Aggiungi brano alla coda", this::playTrack);
+        setupTable(topPlaylistsTable, "Riproduci playlist", "Aggiungi playlist alla coda", this::playPlaylist);
+        setupTable(topPlayedPlaylistsTable, "Riproduci playlist", "Aggiungi playlist alla coda", this::playPlaylist);
         Library.getInstance().attach(this);
         PlaybackManager.getInstance().attach(this);
         refreshStats();
     }
+
     /**
      * Configura le cell-value-factory e le cell-factory delle colonne delle tre tabelle.
      */
     private void setupColumns() {
-        // Tabella brani
-        topTrackRankColumn.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(Integer item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || getTableRow() == null) {
-                    setText(null);
-                } else {
-                    setText(String.valueOf(getTableRow().getIndex() + 1));
-                }
-            }
-        });
-        topTrackTitleColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(data.getValue().getTitle()));
-        topTrackArtistColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(data.getValue().getAuthor()));
-        topTrackCountColumn.setCellValueFactory(
-                data -> new SimpleIntegerProperty(data.getValue().getPlayCount()).asObject());
+        rankColumn(topTrackRankColumn);
+        column(topTrackTitleColumn, Track::getTitle);
+        column(topTrackArtistColumn, Track::getAuthor);
+        column(topTrackCountColumn, Track::getPlayCount);
 
-        // Tabella playlist
-        topPlaylistRankColumn.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(Integer item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || getTableRow() == null) {
-                    setText(null);
-                } else {
-                    setText(String.valueOf(getTableRow().getIndex() + 1));
-                }
-            }
-        });
-        topPlaylistNameColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(data.getValue().getTitle()));
-        topPlaylistCountColumn.setCellValueFactory(
-                data -> new SimpleIntegerProperty(data.getValue().getTrackCount()).asObject());
-        topPlaylistDurationColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(TimeFormatUtils.formatDuration(data.getValue().getDuration())));
+        rankColumn(topPlaylistRankColumn);
+        column(topPlaylistNameColumn, Playlist::getTitle);
+        column(topPlaylistCountColumn, Playlist::getTrackCount);
+        column(topPlaylistDurationColumn, p -> TimeFormatUtils.formatDuration(p.getDuration()));
 
-        // Tabella playlist più riprodotte
-        topPlayedPlaylistRankColumn.setCellFactory(col -> new TableCell<>() {
+        rankColumn(topPlayedPlaylistRankColumn);
+        column(topPlayedPlaylistNameColumn, Playlist::getTitle);
+        column(topPlayedPlaylistPlayCountColumn, Playlist::getPlayCount);
+        column(topPlayedPlaylistTrackCountColumn, Playlist::getTrackCount);
+    }
+
+    private static <S, T> void column(TableColumn<S, T> column, Function<S, T> value) {
+        column.setCellValueFactory(data -> new SimpleObjectProperty<>(value.apply(data.getValue())));
+    }
+
+    /** Colonna "#": mostra la posizione della riga in classifica. */
+    private static <S> void rankColumn(TableColumn<S, Integer> column) {
+        column.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(Integer item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || getTableRow() == null) {
-                    setText(null);
-                } else {
-                    setText(String.valueOf(getTableRow().getIndex() + 1));
-                }
+                setText(empty || getTableRow() == null ? null : String.valueOf(getTableRow().getIndex() + 1));
             }
         });
-        topPlayedPlaylistNameColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(data.getValue().getTitle()));
-        topPlayedPlaylistPlayCountColumn.setCellValueFactory(
-                data -> new SimpleIntegerProperty(data.getValue().getPlayCount()).asObject());
-        topPlayedPlaylistTrackCountColumn.setCellValueFactory(
-                data -> new SimpleIntegerProperty(data.getValue().getTrackCount()).asObject());
+    }
+
+    /** Doppio click e menu contestuale di una classifica. */
+    private <T extends Playable> void setupTable(TableView<T> table, String playLabel, String queueLabel,
+            Consumer<T> play) {
+        ContextMenuManager.onRowDoubleClick(table, play);
+        table.setRowFactory(tv -> {
+            TableRow<T> row = new TableRow<>();
+            ContextMenuManager.installRowMenu(tv, row, item -> List.of(
+                    ContextMenuManager.item(playLabel, () -> play.accept(item)),
+                    ContextMenuManager.item(queueLabel, () -> PlaybackManager.getInstance().addToQueue(item))));
+            return row;
+        });
     }
 
     /**
@@ -139,55 +126,33 @@ public class HomeController implements Observer {
      * Viene chiamato all'inizializzazione e ogni volta che la Library cambia stato.
      */
     public void refreshStats() {
-        Library lib = Library.getInstance();
-        List<Track>    allTracks    = lib.getTracks();
-        List<Playlist> allPlaylists = lib.getPlaylists();
+        List<Track> tracks = Library.getInstance().getTracks();
+        List<Playlist> playlists = Library.getInstance().getPlaylists();
 
-        // Calcola il totale delle riproduzioni
-        int totalPlays = allTracks.stream()
-                .mapToInt(Track::getPlayCount)
-                .sum();
+        totalTracksLabel.setText(String.valueOf(tracks.size()));
+        totalPlaylistsLabel.setText(String.valueOf(playlists.size()));
+        totalPlaysLabel.setText(String.valueOf(tracks.stream().mapToInt(Track::getPlayCount).sum()));
 
-        // Aggiorna le card
-        totalTracksLabel.setText(String.valueOf(allTracks.size()));
-        totalPlaylistsLabel.setText(String.valueOf(allPlaylists.size()));
-        totalPlaysLabel.setText(String.valueOf(totalPlays));
+        showTop(topTracksTable, tracks, Track::getPlayCount, tracks.isEmpty()
+                ? "Non ci sono brani in libreria."
+                : "Nessun brano ancora riprodotto. Inizia ad ascoltare!");
+        String noPlaylists = "Non ci sono playlist. Creane una dalla sezione Playlist.";
+        showTop(topPlaylistsTable, playlists, Playlist::getTrackCount, noPlaylists);
+        showTop(topPlayedPlaylistsTable, playlists, Playlist::getPlayCount, noPlaylists);
+    }
 
-        // Top 10 brani per playCount (decrescente)
-        ObservableList<Track> topTracks = FXCollections.observableArrayList(
-                allTracks.stream()
-                        .sorted(Comparator.comparingInt(Track::getPlayCount).reversed())
-                        .limit(10)
-                        .toList()
-        );
-        topTracksTable.setItems(topTracks);
-        topTracksTable.refresh();
-        setTablePlaceholder(topTracksTable,
-                allTracks.isEmpty()
-                        ? "Non ci sono brani in libreria."
-                        : "Nessun brano ancora riprodotto. Inizia ad ascoltare!");
+    /** Mostra i primi 10 elementi in ordine decrescente di punteggio. */
+    private <T> void showTop(TableView<T> table, List<T> items, ToIntFunction<T> score, String emptyMessage) {
+        table.setItems(FXCollections.observableArrayList(items.stream()
+                .sorted(Comparator.comparingInt(score).reversed())
+                .limit(10)
+                .toList()));
+        table.refresh();
 
-        // Top 10 playlist per numero di brani (decrescente)
-        ObservableList<Playlist> topPlaylists = FXCollections.observableArrayList(
-                allPlaylists.stream()
-                        .sorted(Comparator.comparingInt(Playlist::getTrackCount).reversed())
-                        .limit(10)
-                        .toList()
-        );
-        topPlaylistsTable.setItems(topPlaylists);
-        topPlaylistsTable.refresh();
-        setTablePlaceholder(topPlaylistsTable, "Non ci sono playlist. Creane una dalla sezione Playlist.");
-
-        // Top 10 playlist per riproduzioni (decrescente)
-        ObservableList<Playlist> topPlayedPlaylists = FXCollections.observableArrayList(
-                allPlaylists.stream()
-                        .sorted(Comparator.comparingInt(Playlist::getPlayCount).reversed())
-                        .limit(10)
-                        .toList()
-        );
-        topPlayedPlaylistsTable.setItems(topPlayedPlaylists);
-        topPlayedPlaylistsTable.refresh();
-        setTablePlaceholder(topPlayedPlaylistsTable, "Non ci sono playlist. Creane una dalla sezione Playlist.");
+        Label placeholder = new Label(emptyMessage);
+        placeholder.setStyle("-fx-padding: 20;");
+        placeholder.setWrapText(true);
+        table.setPlaceholder(placeholder);
     }
 
     /**
@@ -195,151 +160,23 @@ public class HomeController implements Observer {
      */
     @Override
     public void update() {
-        javafx.application.Platform.runLater(() -> {
-            refreshStats();
-        });
-    }
-
-    /**
-     * Configura il doppio click e i menu contestuali per tutte le tabelle della Home.
-     */
-    private void setupTableInteractions() {
-        setupTrackTableInteractions();
-        setupPlaylistTableInteractions(topPlaylistsTable);
-        setupPlaylistTableInteractions(topPlayedPlaylistsTable);
-    }
-
-    /**
-     * Configura il doppio click e il menu contestuale per la tabella dei brani più ascoltati.
-     */
-    private void setupTrackTableInteractions() {
-        if (topTracksTable == null) {
-            return;
-        }
-
-        // Avvio riproduzione al doppio click
-        topTracksTable.setOnMouseClicked(event -> {
-            if (event.getClickCount() == 2 && event.getButton() == MouseButton.PRIMARY) {
-                Track selectedTrack = topTracksTable.getSelectionModel().getSelectedItem();
-                if (ContextMenuManager.isClickOnSelectedTableRow(event, selectedTrack)) {
-                    playTrack(selectedTrack);
-                }
-            }
-        });
-
-        // Menu contestuale (Tasto destro) legato alle righe
-        topTracksTable.setRowFactory(tv -> {
-            javafx.scene.control.TableRow<Track> row = new javafx.scene.control.TableRow<>();
-            row.setOnMousePressed(event -> {
-                if (row.isEmpty() || row.getItem() == null) {
-                    return;
-                }
-                if (event.getButton() == MouseButton.SECONDARY) {
-                    tv.getSelectionModel().select(row.getItem());
-                }
-            });
-
-            ContextMenu trackContextMenu = new ContextMenu();
-            MenuItem playItem = new MenuItem("Riproduci");
-            MenuItem addToQueueItem = new MenuItem("Aggiungi brano alla coda");
-            trackContextMenu.getItems().addAll(playItem, addToQueueItem);
-
-            trackContextMenu.setOnShowing(e -> {
-                Track selectedTrack = row.getItem();
-                if (selectedTrack == null) {
-                    e.consume();
-                    return;
-                }
-                playItem.setOnAction(ev -> playTrack(selectedTrack));
-                addToQueueItem.setOnAction(ev -> PlaybackManager.getInstance().addToQueue(selectedTrack));
-            });
-
-            row.contextMenuProperty().bind(
-                    javafx.beans.binding.Bindings.when(row.emptyProperty())
-                            .then((ContextMenu) null)
-                            .otherwise(trackContextMenu));
-            return row;
-        });
-    }
-
-    /**
-     * Configura il doppio click e il menu contestuale per una tabella di playlist.
-     */
-    private void setupPlaylistTableInteractions(TableView<Playlist> table) {
-        if (table == null) {
-            return;
-        }
-
-        // Avvio riproduzione al doppio click
-        table.setOnMouseClicked(event -> {
-            if (event.getClickCount() == 2 && event.getButton() == MouseButton.PRIMARY) {
-                Playlist selectedPlaylist = table.getSelectionModel().getSelectedItem();
-                if (ContextMenuManager.isClickOnSelectedTableRow(event, selectedPlaylist)) {
-                    playPlaylist(selectedPlaylist);
-                }
-            }
-        });
-
-        // Menu contestuale (Tasto destro) legato alle righe
-        table.setRowFactory(tv -> {
-            javafx.scene.control.TableRow<Playlist> row = new javafx.scene.control.TableRow<>();
-            row.setOnMousePressed(event -> {
-                if (row.isEmpty() || row.getItem() == null) {
-                    return;
-                }
-                if (event.getButton() == MouseButton.SECONDARY) {
-                    tv.getSelectionModel().select(row.getItem());
-                }
-            });
-
-            ContextMenu playlistContextMenu = new ContextMenu();
-            MenuItem playItem = new MenuItem("Riproduci playlist");
-            MenuItem addToQueueItem = new MenuItem("Aggiungi playlist alla coda");
-            playlistContextMenu.getItems().addAll(playItem, addToQueueItem);
-
-            playlistContextMenu.setOnShowing(e -> {
-                Playlist selectedPlaylist = row.getItem();
-                if (selectedPlaylist == null) {
-                    e.consume();
-                    return;
-                }
-                playItem.setOnAction(ev -> playPlaylist(selectedPlaylist));
-                addToQueueItem.setOnAction(ev -> PlaybackManager.getInstance().addToQueue(selectedPlaylist));
-            });
-
-            row.contextMenuProperty().bind(
-                    javafx.beans.binding.Bindings.when(row.emptyProperty())
-                            .then((ContextMenu) null)
-                            .otherwise(playlistContextMenu));
-            return row;
-        });
+        Platform.runLater(this::refreshStats);
     }
 
     /**
      * Avvia la riproduzione del brano selezionato, usando come contesto i brani mostrati in classifica.
      */
     private void playTrack(Track track) {
-        if (track != null) {
-            PlaybackManager.getInstance().selectAndLoadTrack(track, topTracksTable.getItems());
-            PlaybackManager.getInstance().forcePlayCurrent();
-        }
+        PlaybackManager.getInstance().selectAndLoadTrack(track, topTracksTable.getItems());
+        PlaybackManager.getInstance().forcePlayCurrent();
     }
 
     /**
      * Avvia la riproduzione della playlist selezionata se non vuota.
      */
     private void playPlaylist(Playlist playlist) {
-        if (playlist != null && !playlist.getTracks().isEmpty()) {
-            PlaybackManager.getInstance().play(playlist, false);
+        if (!playlist.getTracks().isEmpty()) {
+            PlaybackManager.getInstance().play(playlist);
         }
-    }
-
-    // Utilità
-
-    private <T> void setTablePlaceholder(TableView<T> table, String message) {
-        Label placeholder = new Label(message);
-        placeholder.setStyle("-fx-padding: 20;");
-        placeholder.setWrapText(true);
-        table.setPlaceholder(placeholder);
     }
 }

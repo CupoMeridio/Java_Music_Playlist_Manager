@@ -25,49 +25,33 @@ public final class SnapMotion {
     // interpolatore "snap": parte veloce, arriva con un piccolo overshoot
     private static final Interpolator SNAP = Interpolator.SPLINE(0.25, 1.0, 0.35, 1.0);
 
-    private SnapMotion() {}
+    // Ombra "storta" (dx maggiore di dy): a riposo e allungata in hover/focus
+    private static final double REST_DX = 5;
+    private static final double REST_DY = 2;
+    private static final double HOVER_DX = 10;
+    private static final double HOVER_DY = 1;
+    /** Spostamento del nodo in hover, verso l'alto a sinistra. */
+    private static final double LIFT = -2;
 
-    public static void attach(Region node) {
-        // dx maggiore di dy = ombra "storta", più lunga in orizzontale
-        attach(node, 5, 2, 10, 1, -2, -2);
-    }
+    private SnapMotion() {}
 
     /**
      * @param baseDx / baseDy   offset dell'ombra a riposo
      * @param hoverDx / hoverDy offset dell'ombra in hover/focus (l'ombra "si allunga")
      * @param liftX / liftY     quanto il nodo si sposta (di solito verso alto-sinistra)
      */
-    public static void attach(Region node,
-                               double baseDx, double baseDy,
-                               double hoverDx, double hoverDy,
-                               double liftX, double liftY) {
+    public static void attach(Region node) {
+        DropShadow shadow = new DropShadow(BlurType.THREE_PASS_BOX, Color.BLACK, 0, 1, REST_DX, REST_DY);
 
-        DropShadow shadow = new DropShadow(BlurType.THREE_PASS_BOX, Color.BLACK, 0, 1, baseDx, baseDy);
+        Timeline toHover = timeline(node, shadow, HOVER_DX, HOVER_DY, 1.04, LIFT);
+        Timeline toRest = timeline(node, shadow, REST_DX, REST_DY, 1.0, 0);
 
-        Timeline toHover = new Timeline(new KeyFrame(DURATION,
-                new KeyValue(shadow.offsetXProperty(), hoverDx, SNAP),
-                new KeyValue(shadow.offsetYProperty(), hoverDy, SNAP),
-                new KeyValue(node.scaleXProperty(), 1.04, SNAP),
-                new KeyValue(node.scaleYProperty(), 1.04, SNAP),
-                new KeyValue(node.translateXProperty(), liftX, SNAP),
-                new KeyValue(node.translateYProperty(), liftY, SNAP)
-        ));
-
-        Timeline toRest = new Timeline(new KeyFrame(DURATION,
-                new KeyValue(shadow.offsetXProperty(), baseDx, SNAP),
-                new KeyValue(shadow.offsetYProperty(), baseDy, SNAP),
-                new KeyValue(node.scaleXProperty(), 1.0, SNAP),
-                new KeyValue(node.scaleYProperty(), 1.0, SNAP),
-                new KeyValue(node.translateXProperty(), 0, SNAP),
-                new KeyValue(node.translateYProperty(), 0, SNAP)
-        ));
-
-        // Applica l'ombra di default solo se il tema è Phantom Thief, 
+        // Applica l'ombra di default solo se il tema è Phantom Thief,
         // altrimenti rimuovi l'effetto e resetta le trasformazioni
         Runnable updateEffect = () -> {
-            if ("Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) {
-                shadow.setOffsetX(baseDx);
-                shadow.setOffsetY(baseDy);
+            if (isEnabled()) {
+                shadow.setOffsetX(REST_DX);
+                shadow.setOffsetY(REST_DY);
                 node.setEffect(shadow);
             } else {
                 toHover.stop();
@@ -77,46 +61,54 @@ public final class SnapMotion {
                 node.setTranslateY(0);
                 node.setScaleX(1.0);
                 node.setScaleY(1.0);
-                shadow.setOffsetX(baseDx);
-                shadow.setOffsetY(baseDy);
+                shadow.setOffsetX(REST_DX);
+                shadow.setOffsetY(REST_DY);
             }
         };
-        
+
         // Applica subito l'effetto iniziale
         updateEffect.run();
-        
+
         // Registra il listener per aggiornare reattivamente l'effetto al cambio del tema
         ThemeManager.getInstance().addThemeChangeListener(newTheme -> updateEffect.run());
 
-        node.setOnMouseEntered(e -> { 
-            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) {
-                return;
-            }
-            toRest.stop(); 
-            toHover.playFromStart(); 
-        });
-        
+        node.setOnMouseEntered(e -> animate(toRest, toHover));
+
         node.setOnMouseExited(e -> {
-            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) {
-                return;
-            }
             if (!node.isFocused()) {
-                toHover.stop();
-                toRest.playFromStart();
+                animate(toHover, toRest);
             }
         });
-        
+
         node.focusedProperty().addListener((obs, was, isNow) -> {
-            if (!"Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme())) {
-                return;
-            }
             if (isNow) {
-                toRest.stop();
-                toHover.playFromStart();
+                animate(toRest, toHover);
             } else if (!node.isHover()) {
-                toHover.stop();
-                toRest.playFromStart();
+                animate(toHover, toRest);
             }
         });
+    }
+
+    private static boolean isEnabled() {
+        return "Phantom Thief".equals(ThemeManager.getInstance().getActiveTheme());
+    }
+
+    private static void animate(Timeline from, Timeline to) {
+        if (isEnabled()) {
+            from.stop();
+            to.playFromStart();
+        }
+    }
+
+    private static Timeline timeline(Region node, DropShadow shadow,
+            double dx, double dy, double scale, double lift) {
+        return new Timeline(new KeyFrame(DURATION,
+                new KeyValue(shadow.offsetXProperty(), dx, SNAP),
+                new KeyValue(shadow.offsetYProperty(), dy, SNAP),
+                new KeyValue(node.scaleXProperty(), scale, SNAP),
+                new KeyValue(node.scaleYProperty(), scale, SNAP),
+                new KeyValue(node.translateXProperty(), lift, SNAP),
+                new KeyValue(node.translateYProperty(), lift, SNAP)
+        ));
     }
 }

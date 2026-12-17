@@ -3,7 +3,6 @@ package it.unisa.java_music_playlist_manager.model;
 
 
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,7 +11,7 @@ import java.util.List;
  * Mantiene il catalogo globale dei brani e delle playlist, notificando gli osservatori
  * ad ogni modifica della collezione.
  */
-public class Library implements Subject {
+public class Library extends AbstractSubject {
     
     private static Library instance;
 
@@ -27,13 +26,9 @@ public class Library implements Subject {
 
     private List<Playlist> playlists;
 
-    @JsonIgnore
-    private final List<Observer> observers;
-
     private Library() {
         this.tracks = new ArrayList<>();
         this.playlists = new ArrayList<>();
-        this.observers = new ArrayList<>();
     }
     
     /**
@@ -113,24 +108,5 @@ public class Library implements Subject {
 
     public List<Playlist> getPlaylists() {
         return new ArrayList<>(playlists);
-    }
-
-    @Override
-    public void attach(Observer observer) {
-        if (observer != null && !observers.contains(observer)) {
-            observers.add(observer);
-        }
-    }
-
-    @Override
-    public void detach(Observer observer) {
-        observers.remove(observer);
-    }
-
-    @Override
-    public void notifyObservers() {
-        for (Observer observer : observers) {
-            observer.update();
-        }
     }
 }

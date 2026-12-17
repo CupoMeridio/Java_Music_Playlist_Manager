@@ -6,44 +6,36 @@ import it.unisa.java_music_playlist_manager.model.Track;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 
 public class LibrarySearchService {
 
     public static List<Track> filterTracks(List<Track> tracks, String searchQuery) {
-        if (searchQuery == null || searchQuery.isBlank()) {
-            return tracks;
-        }
-        return tracks.stream()
-                .filter(track -> matchesTrackSearch(track, searchQuery))
-                .collect(Collectors.toList());
+        return filter(tracks, searchQuery, LibrarySearchService::matchesTrackSearch);
     }
 
     public static List<Playlist> filterPlaylists(List<Playlist> playlists, String searchQuery) {
+        return filter(playlists, searchQuery,
+                (playlist, query) -> containsSearch(playlist.getTitle(), query));
+    }
+
+    private static <T> List<T> filter(List<T> items, String searchQuery, BiPredicate<T, String> matches) {
         if (searchQuery == null || searchQuery.isBlank()) {
-            return playlists;
+            return items;
         }
-        return playlists.stream()
-                .filter(playlist -> matchesPlaylistSearch(playlist, searchQuery))
+        String query = searchQuery.trim().toLowerCase(Locale.ROOT);
+        return items.stream()
+                .filter(item -> matches.test(item, query))
                 .collect(Collectors.toList());
     }
 
-    private static boolean matchesTrackSearch(Track track, String searchQuery) {
-        String query = normalizedSearchQuery(searchQuery);
-        if (query.isBlank()) {
-            return true;
-        }
-
+    private static boolean matchesTrackSearch(Track track, String query) {
         return containsSearch(track.getTitle(), query)
                 || containsSearch(track.getAuthor(), query)
                 || containsSearch(track.getAlbum(), query)
                 || containsSearch(track.getGenre(), query)
                 || containsAnyTag(track, query);
-    }
-
-    private static boolean matchesPlaylistSearch(Playlist playlist, String searchQuery) {
-        String query = normalizedSearchQuery(searchQuery);
-        return query.isBlank() || containsSearch(playlist.getTitle(), query);
     }
 
     private static boolean containsAnyTag(Track track, String query) {
@@ -63,7 +55,4 @@ public class LibrarySearchService {
         return value != null && value.toLowerCase(Locale.ROOT).contains(query);
     }
 
-    private static String normalizedSearchQuery(String searchQuery) {
-        return searchQuery == null ? "" : searchQuery.trim().toLowerCase(Locale.ROOT);
-    }
 }

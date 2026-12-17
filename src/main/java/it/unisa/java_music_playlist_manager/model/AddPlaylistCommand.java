@@ -18,12 +18,10 @@ public class AddPlaylistCommand implements Command {
     @Override
     public void execute() {
         library.addPlaylist(playlist);
-        library.notifyObservers();
     }
 
     @Override
     public void undo() {
         library.removePlaylist(playlist);
-        library.notifyObservers();
     }
 }

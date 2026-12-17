@@ -25,9 +25,6 @@ public class TagPlaylistGenerator extends PlaylistGenerator {
 
     @Override
     public Playable createPlaylist(String title) {
-        if (title == null || title.trim().isEmpty()) {
-            throw new IllegalArgumentException("Il titolo della playlist non può essere vuoto.");
-        }
         return new AutomaticPlaylistByTag(title, tag);
     }
 }

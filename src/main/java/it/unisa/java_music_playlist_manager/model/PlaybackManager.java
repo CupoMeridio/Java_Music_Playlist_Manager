@@ -10,6 +10,8 @@ import it.unisa.java_music_playlist_manager.model.strategy.SequentialStrategy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.DoubleConsumer;
 
@@ -41,13 +43,11 @@ import java.util.function.DoubleConsumer;
  * essere singole tracce o intere playlist.</li>
  * </ul>
  */
-public class PlaybackManager implements Subject {
+public class PlaybackManager extends AbstractSubject {
 
     /** Istanza unica del manager (Pattern Singleton) */
     private static PlaybackManager instance;
 
-    /** Lista di osservatori per aggiornamenti in tempo reale (Pattern Observer) */
-    private final List<Observer> observers = new ArrayList<>();
 
     /** Stato corrente della riproduzione (Pattern State) */
     private PlaybackState currentState;
@@ -151,13 +151,6 @@ public class PlaybackManager implements Subject {
     }
 
     /**
-     * @return AudioEngine attualmente iniettato, o null se nessuno.
-     */
-    public AudioEngine getAudioEngine() {
-        return audioEngine;
-    }
-
-    /**
      * Registra un listener che viene chiamato subito dopo che l'audio è stato
      * caricato
      * e la durata totale ed eventuali metadati sono disponibili.
@@ -194,60 +187,49 @@ public class PlaybackManager implements Subject {
      * Esegue l'azione "Play" delegandola allo stato corrente.
      */
     public void pressPlay() {
-        if (queue.isEmpty()) {
-            return;
+        press(PlaybackState::play);
+    }
+
+    /** Inoltra il comando allo stato corrente, solo se c'è qualcosa in coda. */
+    private void press(BiConsumer<PlaybackState, PlaybackManager> command) {
+        if (!queue.isEmpty()) {
+            command.accept(currentState, this);
         }
-        currentState.play(this);
     }
 
     /**
      * Esegue l'azione "Stop" delegandola allo stato corrente.
      */
     public void pressStop() {
-        if (queue.isEmpty()) {
-            return;
-        }
-        currentState.stop(this);
+        press(PlaybackState::stop);
     }
 
     /**
      * Salta alla traccia successiva delegando allo stato corrente.
      */
     public void pressNext() {
-        if (queue.isEmpty()) {
-            return;
-        }
-        currentState.next(this);
+        press(PlaybackState::next);
     }
 
     /**
      * Salta all'intero elemento Playable successivo delegando allo stato corrente.
      */
     public void pressNextPlayable() {
-        if (queue.isEmpty()) {
-            return;
-        }
-        currentState.nextPlayable(this);
+        press(PlaybackState::nextPlayable);
     }
 
     /**
      * Torna alla traccia precedente delegando allo stato corrente.
      */
     public void pressPrevious() {
-        if (queue.isEmpty()) {
-            return;
-        }
-        currentState.previous(this);
+        press(PlaybackState::previous);
     }
 
     /**
      * Torna all'elemento Playable precedente delegando allo stato corrente.
      */
     public void pressPreviousPlayable() {
-        if (queue.isEmpty()) {
-            return;
-        }
-        currentState.previousPlayable(this);
+        press(PlaybackState::previousPlayable);
     }
 
     // GESTIONE DELLA CODA (Pattern Composite)
@@ -325,13 +307,22 @@ public class PlaybackManager implements Subject {
      */
     public void setQueue(List<? extends Playable> newItems) {
         if (newItems != null) {
-            this.queue.clear();
-            this.queue.addAll(newItems);
-            this.currentPlayableIndex.set(0);
-            this.currentTrackIndexInPlayable.set(0);
-            this.currentPlaylistCounted = null;
+            replaceQueue(newItems);
             skipEmptyPlayablesForward();
         }
+    }
+
+    /** Sostituisce il contenuto della coda e riporta gli indici all'inizio. */
+    private void replaceQueue(List<? extends Playable> items) {
+        queue.clear();
+        queue.addAll(items);
+        rewind();
+    }
+
+    private void rewind() {
+        currentPlayableIndex.set(0);
+        currentTrackIndexInPlayable.set(0);
+        currentPlaylistCounted = null;
     }
 
     /**
@@ -342,12 +333,11 @@ public class PlaybackManager implements Subject {
      *         valido.
      */
     public Track getCurrentTrack() {
-        if (queue.isEmpty() || currentPlayableIndex.get() >= queue.size() || currentPlayableIndex.get() < 0) {
+        Playable currentPlayable = getCurrentPlayable();
+        if (currentPlayable == null) {
             return null;
         }
-        Playable currentPlayable = queue.get(currentPlayableIndex.get());
         List<Track> tracks = currentPlayable.getTracks();
-
         if (currentTrackIndexInPlayable.get() >= tracks.size() || currentTrackIndexInPlayable.get() < 0) {
             return null;
         }
@@ -388,11 +378,10 @@ public class PlaybackManager implements Subject {
      * passa al Playable successivo secondo la strategia impostata.
      */
     public void advanceTrack() {
-        if (queue.isEmpty() || currentPlayableIndex.get() >= queue.size() || currentPlayableIndex.get() < 0) {
+        Playable currentPlayable = getCurrentPlayable();
+        if (currentPlayable == null) {
             return;
         }
-
-        Playable currentPlayable = queue.get(currentPlayableIndex.get());
         List<Track> tracks = currentPlayable.getTracks();
         currentTrackIndexInPlayable.set(
                 currentStrategy.getNextTrackIndex(currentTrackIndexInPlayable.get(), tracks.size()));
@@ -410,7 +399,7 @@ public class PlaybackManager implements Subject {
      * Avanza direttamente al prossimo elemento Playable della coda.
      */
     public void advancePlayable() {
-        if (queue.isEmpty() || currentPlayableIndex.get() >= queue.size() || currentPlayableIndex.get() < 0) {
+        if (getCurrentPlayable() == null) {
             return;
         }
         currentPlayableIndex.set(currentStrategy.getNextIndex(currentPlayableIndex.get(), queue.size()));
@@ -426,14 +415,8 @@ public class PlaybackManager implements Subject {
         if (queue.isEmpty()) {
             return;
         }
-
-        if (currentPlayableIndex.get() >= queue.size()) {
-            currentPlayableIndex.set(queue.size() - 1);
-        } else {
-            currentPlayableIndex.decrementAndGet();
-        }
-
-        skipEmptyPlayablesBackwardToStart();
+        currentPlayableIndex.set(Math.min(currentPlayableIndex.get(), queue.size()) - 1);
+        skipEmptyPlayablesBackward(false);
     }
 
     /**
@@ -444,29 +427,20 @@ public class PlaybackManager implements Subject {
         if (queue.isEmpty()) {
             return;
         }
-
-        if (currentPlayableIndex.get() >= queue.size()) {
-            currentPlayableIndex.set(queue.size() - 1);
-            moveToLastTrackOfCurrentPlayableOrPrevious();
-            return;
-        }
-
-        if (currentTrackIndexInPlayable.get() > 0) {
+        boolean pastEnd = currentPlayableIndex.get() >= queue.size();
+        if (!pastEnd && currentTrackIndexInPlayable.get() > 0) {
             currentTrackIndexInPlayable.decrementAndGet();
             return;
         }
-
-        currentPlayableIndex.decrementAndGet();
-        moveToLastTrackOfCurrentPlayableOrPrevious();
+        currentPlayableIndex.set(Math.min(currentPlayableIndex.get(), queue.size()) - 1);
+        skipEmptyPlayablesBackward(true);
     }
 
     /**
      * Resetta gli indici della coda alla posizione iniziale.
      */
     public void resetQueue() {
-        this.currentPlayableIndex.set(0);
-        this.currentTrackIndexInPlayable.set(0);
-        this.currentPlaylistCounted = null;
+        rewind();
         this.resumingFromPause = false;
         lastPlayedFilePath = null;
     }
@@ -489,36 +463,19 @@ public class PlaybackManager implements Subject {
     }
 
     /**
-     * Posiziona l'indice sull'ultima traccia dell'elemento corrente o cerca
-     * all'indietro.
+     * Cerca all'indietro, dall'indice corrente, il primo Playable non vuoto.
+     *
+     * @param toLastTrack true per posizionarsi sulla sua ultima traccia, false sulla prima.
      */
-    private void moveToLastTrackOfCurrentPlayableOrPrevious() {
+    private void skipEmptyPlayablesBackward(boolean toLastTrack) {
         while (currentPlayableIndex.get() >= 0) {
-            List<Track> tracks = queue.get(currentPlayableIndex.get()).getTracks();
-            if (!tracks.isEmpty()) {
-                currentTrackIndexInPlayable.set(tracks.size() - 1);
+            int size = queue.get(currentPlayableIndex.get()).getTracks().size();
+            if (size > 0) {
+                currentTrackIndexInPlayable.set(toLastTrack ? size - 1 : 0);
                 return;
             }
             currentPlayableIndex.decrementAndGet();
         }
-
-        currentPlayableIndex.set(0);
-        currentTrackIndexInPlayable.set(0);
-    }
-
-    /**
-     * Salta elementi vuoti tornando all'indietro fino a trovarne uno valido o
-     * arrivare all'inizio.
-     */
-    private void skipEmptyPlayablesBackwardToStart() {
-        while (currentPlayableIndex.get() >= 0) {
-            if (!queue.get(currentPlayableIndex.get()).getTracks().isEmpty()) {
-                currentTrackIndexInPlayable.set(0);
-                return;
-            }
-            currentPlayableIndex.decrementAndGet();
-        }
-
         currentPlayableIndex.set(0);
         currentTrackIndexInPlayable.set(0);
     }
@@ -543,16 +500,10 @@ public class PlaybackManager implements Subject {
      * (svuotando la coda precedente).
      * 
      * @param playable L'elemento da riprodurre.
-     * @param shuffle  (Non ancora implementato completamente nella logica di coda).
      */
-    public void play(Playable playable, boolean shuffle) {
+    public void play(Playable playable) {
         if (playable != null) {
-            this.queue.clear();
-            this.queue.add(playable);
-            this.currentPlayableIndex.set(0);
-            this.currentTrackIndexInPlayable.set(0);
-            this.currentPlaylistCounted = null;
-            skipEmptyPlayablesForward();
+            setQueue(List.of(playable));
             pressPlay();
         }
     }
@@ -566,28 +517,16 @@ public class PlaybackManager implements Subject {
      */
     public void selectAndLoadTrack(Track selectedTrack, List<? extends Playable> context) {
         if (context != null && !context.isEmpty() && selectedTrack != null) {
-            this.queue.clear();
-            this.queue.addAll(context);
-            this.currentPlayableIndex.set(0);
-            this.currentTrackIndexInPlayable.set(0);
-            this.currentPlaylistCounted = null;
+            replaceQueue(context);
 
-            // Cerchiamo il Playable che contiene la traccia selezionata per impostare gli
-            // indici corretti
             for (int i = 0; i < queue.size(); i++) {
-                Playable p = queue.get(i);
-                List<Track> tracks = p.getTracks();
-                int trackIdx = tracks.indexOf(selectedTrack);
-
+                int trackIdx = queue.get(i).getTracks().indexOf(selectedTrack);
                 if (trackIdx != -1) {
-                    this.currentPlayableIndex.set(i);
-                    this.currentTrackIndexInPlayable.set(trackIdx);
+                    currentPlayableIndex.set(i);
+                    currentTrackIndexInPlayable.set(trackIdx);
                     return;
                 }
             }
-
-            this.currentPlayableIndex.set(0);
-            this.currentTrackIndexInPlayable.set(0);
         }
     }
 
@@ -639,27 +578,24 @@ public class PlaybackManager implements Subject {
                 && currentPlaylistCounted != playlist) {
             playlist.incrementPlayCount();
             currentPlaylistCounted = playlist;
-
-            // Sincronizza con l'istanza canonica nella Library (se è una copia creata da
-            // Jackson)
-            for (Playlist p : Library.getInstance().getPlaylists()) {
-                if (p.equals(playlist) && p != playlist) {
-                    p.incrementPlayCount();
-                    break;
-                }
-            }
+            incrementLibraryInstance(Library.getInstance().getPlaylists(), playlist, Playlist::incrementPlayCount);
         }
     }
 
     private void incrementTrackPlayCount(Track current) {
         current.incrementPlayCount();
-        // Sincronizza con l'istanza canonica nella Library
-        for (Track t : Library.getInstance().getTracks()) {
-            if (t.equals(current) && t != current) {
-                t.incrementPlayCount();
-                break;
-            }
-        }
+        incrementLibraryInstance(Library.getInstance().getTracks(), current, Track::incrementPlayCount);
+    }
+
+    /**
+     * Allinea l'istanza presente in libreria quando quella riprodotta è una sua copia
+     * (le playlist ricaricate da JSON contengono copie dei brani).
+     */
+    private static <T> void incrementLibraryInstance(List<T> libraryItems, T played, Consumer<T> increment) {
+        libraryItems.stream()
+                .filter(item -> item.equals(played) && item != played)
+                .findFirst()
+                .ifPresent(increment);
     }
 
     // LOGICA DI INTERAZIONE CON L'AUDIO ENGINE REALE (Port &amp; Adapters)
@@ -806,16 +742,6 @@ public class PlaybackManager implements Subject {
         }
     }
 
-    /** @return volume corrente (0..1), default 0.5 */
-    public double getAudioVolume() {
-        return audioEngine != null ? audioEngine.getVolume() : 0.0;
-    }
-
-    /** @return currentTime in secondi, 0.0 se non caricato */
-    public double getAudioCurrentTime() {
-        return audioEngine != null ? audioEngine.getCurrentTimeSeconds() : 0.0;
-    }
-
     /** @return durata totale in secondi, 0.0 se non caricato/pronto */
     public double getAudioTotalDuration() {
         return audioEngine != null ? audioEngine.getTotalDurationSeconds() : 0.0;
@@ -826,22 +752,4 @@ public class PlaybackManager implements Subject {
         return audioEngine != null ? audioEngine.getState() : AudioState.STOPPED;
     }
 
-    @Override
-    public void attach(Observer observer) {
-        if (observer != null && !observers.contains(observer)) {
-            observers.add(observer);
-        }
-    }
-
-    @Override
-    public void detach(Observer observer) {
-        observers.remove(observer);
-    }
-
-    @Override
-    public void notifyObservers() {
-        for (Observer o : observers) {
-            o.update();
-        }
-    }
 }

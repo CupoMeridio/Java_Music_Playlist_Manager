@@ -6,11 +6,14 @@ import it.unisa.java_music_playlist_manager.model.Library;
 import it.unisa.java_music_playlist_manager.model.Observer;
 import it.unisa.java_music_playlist_manager.model.PlaybackManager;
 import it.unisa.java_music_playlist_manager.model.Track;
+import it.unisa.java_music_playlist_manager.model.state.PlayingState;
 import it.unisa.java_music_playlist_manager.model.state.StoppedState;
 import it.unisa.java_music_playlist_manager.model.strategy.ShuffleStrategy;
 
 import it.unisa.java_music_playlist_manager.utils.TimeFormatUtils;
 
+import java.util.Objects;
+import java.util.stream.Stream;
 import javafx.animation.RotateTransition;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
@@ -216,7 +219,7 @@ public class PlayerController implements Observer {
 
         // Costruisce le due viste copertina e mostra quella standard
         buildCoverViews();
-        showStandardView();
+        showCoverView(false);
         updateThemeClip(ThemeManager.getInstance().getActiveTheme());
         ThemeManager.getInstance().addThemeChangeListener(this::updateThemeClip);
 
@@ -280,33 +283,10 @@ public class PlayerController implements Observer {
             });
         }
 
-        if (shuffleButton != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(shuffleButton);
-        }
-        if (prevPlayableButton != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(prevPlayableButton);
-        }
-        if (prevButton != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(prevButton);
-        }
-        if (playPauseButton != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(playPauseButton);
-        }
-        if (nextButton != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(nextButton);
-        }
-        if (nextPlayableButton != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(nextPlayableButton);
-        }
-        if (repeatButton != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(repeatButton);
-        }
-        if (volumeButton != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(volumeButton);
-        }
-        if (coverContainer != null) {
-            it.unisa.java_music_playlist_manager.view.SnapMotion.attach(coverContainer);
-        }
+        Stream.of(shuffleButton, prevPlayableButton, prevButton, playPauseButton, nextButton,
+                nextPlayableButton, repeatButton, volumeButton, coverContainer)
+                .filter(Objects::nonNull)
+                .forEach(it.unisa.java_music_playlist_manager.view.SnapMotion::attach);
 
         // Registra i listener audio sul PlaybackManager per l'intero ciclo di vita del
         // controller.
@@ -350,10 +330,6 @@ public class PlayerController implements Observer {
         albumCoverImageView.setPreserveRatio(true);
         albumCoverImageView.setPickOnBounds(true);
 
-        Rectangle clip = new Rectangle(COVER_CONTENT_SIZE, COVER_CONTENT_SIZE);
-        clip.setArcWidth(8);
-        clip.setArcHeight(8);
-        albumCoverImageView.setClip(clip);
 
         // Vista vinile: cerchio con solchi disegnati via Canvas
         vinylCircle = new Circle(COVER_CONTENT_SIZE / 2);
@@ -466,32 +442,19 @@ public class PlayerController implements Observer {
     }
 
     /** Mostra la vista standard (ImageView) e nasconde il vinile. */
-    private void showStandardView() {
+    private void showCoverView(boolean vinyl) {
         if (albumCoverImageView != null) {
-            albumCoverImageView.setVisible(true);
+            albumCoverImageView.setVisible(!vinyl);
         }
         if (vinylCircle != null) {
-            vinylCircle.setVisible(false);
+            vinylCircle.setVisible(vinyl);
         }
-        if (vinylRotation != null) {
+        vinylViewActive = vinyl;
+        if (vinyl) {
+            syncVinylRotation();
+        } else if (vinylRotation != null) {
             vinylRotation.pause();
         }
-        vinylViewActive = false;
-    }
-
-    /**
-     * Mostra la vista vinile e nasconde la standard. Avvia la rotazione se il
-     * player è attivo.
-     */
-    private void showVinylView() {
-        if (albumCoverImageView != null) {
-            albumCoverImageView.setVisible(false);
-        }
-        if (vinylCircle != null) {
-            vinylCircle.setVisible(true);
-        }
-        vinylViewActive = true;
-        syncVinylRotation();
     }
 
     /** Avvia o ferma la rotazione del vinile in base allo stato del player. */
@@ -499,22 +462,21 @@ public class PlayerController implements Observer {
         if (!vinylViewActive || vinylRotation == null) {
             return;
         }
-        String state = PlaybackManager.getInstance().getCurrentState().getClass().getSimpleName().toLowerCase();
-        if (state.contains("play")) {
+        if (isPlaying()) {
             vinylRotation.play();
         } else {
             vinylRotation.pause();
         }
     }
 
+    private static boolean isPlaying() {
+        return PlaybackManager.getInstance().getCurrentState() instanceof PlayingState;
+    }
+
     /** Gestisce il click sul container copertina: alterna tra le due viste. */
     @FXML
     private void handleCoverClick() {
-        if (vinylViewActive) {
-            showStandardView();
-        } else {
-            showVinylView();
-        }
+        showCoverView(!vinylViewActive);
     }
 
     // Gestori eventi UI
@@ -538,10 +500,7 @@ public class PlayerController implements Observer {
             setButtonActiveState(shuffleButton, true);
 
             // se attivi lo shuffle si spegne il loop
-            if (repeatButton != null) {
-                setButtonActiveState(repeatButton, false);
-                repeatButton.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("repeat-track"), false);
-            }
+            showRepeatState(false, false);
         }
     }
 
@@ -557,20 +516,12 @@ public class PlayerController implements Observer {
 
     @FXML
     private void handlePrevAction() {
-        PlaybackManager.getInstance().pressPrevious();
-        updatePlayerUI();
-        if (onPlayerStateChanged != null) {
-            onPlayerStateChanged.run();
-        }
+        skip(PlaybackManager.getInstance()::pressPrevious);
     }
 
     @FXML
     private void handlePreviousPlayableAction() {
-        PlaybackManager.getInstance().pressPreviousPlayable();
-        updatePlayerUI();
-        if (onPlayerStateChanged != null) {
-            onPlayerStateChanged.run();
-        }
+        skip(PlaybackManager.getInstance()::pressPreviousPlayable);
     }
 
     @FXML
@@ -582,16 +533,17 @@ public class PlayerController implements Observer {
 
     @FXML
     private void handleNextAction() {
-        PlaybackManager.getInstance().pressNext();
-        updatePlayerUI();
-        if (onPlayerStateChanged != null) {
-            onPlayerStateChanged.run();
-        }
+        skip(PlaybackManager.getInstance()::pressNext);
     }
 
     @FXML
     private void handleNextPlayableAction() {
-        PlaybackManager.getInstance().pressNextPlayable();
+        skip(PlaybackManager.getInstance()::pressNextPlayable);
+    }
+
+    /** Esegue un comando di spostamento e aggiorna le viste. */
+    private void skip(Runnable command) {
+        command.run();
         updatePlayerUI();
         if (onPlayerStateChanged != null) {
             onPlayerStateChanged.run();
@@ -605,22 +557,26 @@ public class PlayerController implements Observer {
     @FXML
     private void handleRepeatToggle() {
         PlaybackManager manager = PlaybackManager.getInstance();
+
         if (manager.getCurrentStrategy() instanceof it.unisa.java_music_playlist_manager.model.strategy
                 .SequentialStrategy) {
             manager.setStrategy(new it.unisa.java_music_playlist_manager.model.strategy.RepeatStrategy());
-            setButtonActiveState(repeatButton, true);
-            // Si potrebbe usare un'altra pseudoclasse (es. :active-track) per il
-            // repeat-track
-            repeatButton.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("repeat-track"), false);
+            showRepeatState(true, false);
         } else if (manager
                 .getCurrentStrategy() instanceof it.unisa.java_music_playlist_manager.model.strategy.RepeatStrategy) {
             manager.setStrategy(new it.unisa.java_music_playlist_manager.model.strategy.RepeatTrackStrategy());
-            setButtonActiveState(repeatButton, true);
-            repeatButton.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("repeat-track"), true);
+            showRepeatState(true, true);
         } else {
             manager.setStrategy(new it.unisa.java_music_playlist_manager.model.strategy.SequentialStrategy());
-            setButtonActiveState(repeatButton, false);
-            repeatButton.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("repeat-track"), false);
+            showRepeatState(false, false);
+        }
+    }
+
+    private void showRepeatState(boolean active, boolean singleTrack) {
+        if (repeatButton != null) {
+            setButtonActiveState(repeatButton, active);
+            repeatButton.pseudoClassStateChanged(
+                    javafx.css.PseudoClass.getPseudoClass("repeat-track"), singleTrack);
         }
     }
 
@@ -671,8 +627,7 @@ public class PlayerController implements Observer {
 
         // Cambio icona dinamico basato sullo stato corrente del Pattern State
         if (playPauseIcon != null) {
-            String stateName = manager.getCurrentState().getClass().getSimpleName();
-            playPauseIcon.setIconLiteral(stateName.toLowerCase().contains("play") ? "fas-pause" : "fas-play");
+            playPauseIcon.setIconLiteral(isPlaying() ? "fas-pause" : "fas-play");
         }
 
         // Sincronizza la rotazione del vinile con lo stato play/pausa

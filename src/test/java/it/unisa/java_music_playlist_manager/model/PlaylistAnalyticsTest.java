@@ -80,7 +80,7 @@ public class PlaylistAnalyticsTest {
         assertEquals(0, playlistA.getPlayCount(), "Il contatore iniziale della playlist deve essere 0.");
 
         // Avvia la riproduzione dell'intera playlist (svuotando la coda precedente)
-        playbackManager.play(playlistA, false);
+        playbackManager.play(playlistA);
 
         assertEquals(1, playlistA.getPlayCount(), "Il contatore della playlist deve essere incrementato esattamente di 1.");
     }
@@ -91,7 +91,7 @@ public class PlaylistAnalyticsTest {
      */
     @Test
     public void testAvanzamentoTracceStessaPlaylistMantieneContatoreStabile() {
-        playbackManager.play(playlistA, false); // Avvia la playlist (carica track1)
+        playbackManager.play(playlistA); // Avvia la playlist (carica track1)
         assertEquals(1, playlistA.getPlayCount(), "La playlist viene contata al primo avvio.");
 
         // Avanza alla seconda canzone della stessa playlist (track2)
@@ -127,11 +127,11 @@ public class PlaylistAnalyticsTest {
      */
     @Test
     public void testStopERestartPlaylistRegistraNuovoAscolto() {
-        playbackManager.play(playlistA, false);
+        playbackManager.play(playlistA);
         assertEquals(1, playlistA.getPlayCount());
 
         playbackManager.pressStop(); // Interrompe e resetta la coda
-        playbackManager.play(playlistA, false); // Riavvia la playlist
+        playbackManager.play(playlistA); // Riavvia la playlist
 
         assertEquals(2, playlistA.getPlayCount(), "Il riavvio dopo uno stop deve registrare una nuova riproduzione distinta (totale 2).");
     }

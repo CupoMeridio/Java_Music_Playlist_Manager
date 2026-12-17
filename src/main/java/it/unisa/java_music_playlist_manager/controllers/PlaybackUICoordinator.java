@@ -49,7 +49,7 @@ public class PlaybackUICoordinator {
         Playlist toPlay = currentOpened != null ? currentOpened : selectedPlaylistSupplier.get();
 
         if (toPlay != null && !toPlay.getTracks().isEmpty()) {
-            PlaybackManager.getInstance().play(toPlay, false);
+            PlaybackManager.getInstance().play(toPlay);
             updatePlayerUI();
         }
     }

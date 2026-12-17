@@ -16,6 +16,7 @@ import java.io.File;
 
 // IMPORTAZIONI JAUDIOTAGGER rimosse: la logica è ora in TrackMetadataExtractor
 
+import it.unisa.java_music_playlist_manager.utils.AudioFiles;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -91,6 +92,9 @@ public class AddTrackController {
      */
     @FXML
     private VBox loadingOverlay;
+
+    private static final String UNSUPPORTED_FORMAT_MESSAGE =
+            "Formato non supportato (es. WAVE compresso).\nSeleziona un file MP3, M4A o WAV PCM.";
 
     /** Percorso del file audio selezionato nel filesystem */
     private String selectedFilePath = null;
@@ -186,12 +190,7 @@ public class AddTrackController {
     }
 
     private void resetFields() {
-        addTrackTitleField.setText("");
-        addTrackAuthorField.setText("");
-        addTrackAlbumField.setText("");
-        extractedDuration = 0;
-        addTrackYearField.setText("");
-        addTrackGenreComboBox.setValue(null);
+        clearMetadataFields();
         selectedFilePath = null;
         filePathLabel.setText("Nessun file selezionato");
         if (addTrackErrorLabel != null) {
@@ -200,6 +199,15 @@ public class AddTrackController {
         if (addTrackTagComboBox != null) {
             addTrackTagComboBox.getCheckModel().clearChecks();
         }
+    }
+
+    private void clearMetadataFields() {
+        addTrackTitleField.setText("");
+        addTrackAuthorField.setText("");
+        addTrackAlbumField.setText("");
+        extractedDuration = 0;
+        addTrackYearField.setText("");
+        addTrackGenreComboBox.setValue(null);
     }
 
     /**
@@ -277,19 +285,7 @@ public class AddTrackController {
      */
     @FXML
     private void handleSelectFile() {
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Seleziona File Audio");
-        File userHome = new File(System.getProperty("user.home"));
-        File musicDir = new File(userHome, "Music");
-        if (!musicDir.exists() || !musicDir.isDirectory()) {
-            musicDir = new File(userHome, "Musica");
-        }
-        if (musicDir.exists() && musicDir.isDirectory()) {
-            fileChooser.setInitialDirectory(musicDir);
-        } else {
-            fileChooser.setInitialDirectory(userHome);
-        }
-        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("File Audio", "*.mp3", "*.wav", "*.m4a"));
+        FileChooser fileChooser = AudioFiles.newFileChooser();
 
         File file = fileChooser.showOpenDialog(addTrackTitleField.getScene().getWindow());
         if (file != null) {
@@ -303,12 +299,7 @@ public class AddTrackController {
 
             // Reset dei campi prima di analizzare il nuovo file,
             // per evitare che i metadati del file precedente rimangano visibili
-            addTrackTitleField.setText("");
-            addTrackAuthorField.setText("");
-            addTrackAlbumField.setText("");
-            addTrackYearField.setText("");
-            addTrackGenreComboBox.setValue(null);
-            extractedDuration = 0;
+            clearMetadataFields();
 
             analyzeFileMetadata(file);
         }
@@ -394,15 +385,13 @@ public class AddTrackController {
                     });
                     tempPlayer.setOnError(() -> {
                         setLoading(false);
-                        invalidateUnsupportedAudioFile(
-                                "Formato non supportato (es. WAVE compresso).\nSeleziona un file MP3, M4A o WAV PCM.");
+                        invalidateUnsupportedAudioFile(UNSUPPORTED_FORMAT_MESSAGE);
                         tempPlayer.dispose();
                     });
                     startAnalysisTimeout(tempPlayer);
                 } catch (Exception e) {
                     setLoading(false);
-                    invalidateUnsupportedAudioFile(
-                            "Formato non supportato (es. WAVE compresso).\nSeleziona un file MP3, M4A o WAV PCM.");
+                    invalidateUnsupportedAudioFile(UNSUPPORTED_FORMAT_MESSAGE);
                 }
             });
         }).start();

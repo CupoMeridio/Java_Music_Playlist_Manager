@@ -7,73 +7,61 @@ import it.unisa.java_music_playlist_manager.model.Playlist;
 import it.unisa.java_music_playlist_manager.model.Track;
 import it.unisa.java_music_playlist_manager.view.ContextMenuManager;
 import it.unisa.java_music_playlist_manager.view.ContextMenuManager.ContextMenuActions;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.util.Callback;
 
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
-
 /**
- * Factory per le righe della tabella dei brani che implementa il Drag & Drop
+ * Factory per le righe della tabella dei brani che implementa il Drag &amp; Drop
  * per il riordinamento.
  */
 public class ReorderableTrackRowFactory implements Callback<TableView<Track>, TableRow<Track>> {
 
     private final BooleanSupplier isReorderMode;
     private final Supplier<Playlist> currentPlaylistProvider;
-    private final Runnable onDropCompleted;
+    private final Runnable onPlaybackChanged;
     private final ContextMenuActions contextMenuActions;
 
     public ReorderableTrackRowFactory(BooleanSupplier isReorderMode, Supplier<Playlist> currentPlaylistProvider,
-            Runnable onDropCompleted, ContextMenuActions contextMenuActions) {
+            Runnable onPlaybackChanged, ContextMenuActions contextMenuActions) {
         this.isReorderMode = isReorderMode;
         this.currentPlaylistProvider = currentPlaylistProvider;
-        this.onDropCompleted = onDropCompleted;
+        this.onPlaybackChanged = onPlaybackChanged;
         this.contextMenuActions = contextMenuActions;
     }
 
-    public ReorderableTrackRowFactory(BooleanSupplier isReorderMode, Supplier<Playlist> currentPlaylistProvider,
-            Runnable onDropCompleted) {
-        this(isReorderMode, currentPlaylistProvider, onDropCompleted, null);
-    }
-
     @Override
-    public TableRow<Track> call(TableView<Track> tv) {
+    public TableRow<Track> call(TableView<Track> table) {
         TableRow<Track> row = new TableRow<>();
-        if (contextMenuActions != null) {
-            ContextMenuManager.bindTrackContextMenu(row, contextMenuActions);
-        }
+        ContextMenuManager.installTrackMenu(table, row, contextMenuActions);
 
         row.setOnDragDetected(event -> {
             if (!row.isEmpty() && isReorderMode.getAsBoolean()) {
-                Integer index = row.getIndex();
-                Dragboard db = row.startDragAndDrop(TransferMode.MOVE);
-                db.setDragView(row.snapshot(null, null));
-                ClipboardContent cc = new ClipboardContent();
-                cc.putString(String.valueOf(index));
-                db.setContent(cc);
+                Dragboard dragboard = row.startDragAndDrop(TransferMode.MOVE);
+                dragboard.setDragView(row.snapshot(null, null));
+                ClipboardContent content = new ClipboardContent();
+                content.putString(String.valueOf(row.getIndex()));
+                dragboard.setContent(content);
                 event.consume();
             }
         });
 
         row.setOnDragOver(event -> {
-            if (isReorderMode.getAsBoolean() && event.getDragboard().hasString()) {
-                if (row.getIndex() != Integer.parseInt(event.getDragboard().getString())) {
-                    event.acceptTransferModes(TransferMode.MOVE);
-                    event.consume();
-                }
+            if (isReorderDrag(event) && row.getIndex() != draggedIndex(event)) {
+                event.acceptTransferModes(TransferMode.MOVE);
+                event.consume();
             }
         });
 
         row.setOnDragEntered(event -> {
-            if (isReorderMode.getAsBoolean() && event.getDragboard().hasString()) {
-                if (row.getIndex() != Integer.parseInt(event.getDragboard().getString())) {
-                    row.setStyle("-fx-background-color: #dcdcdc;");
-                }
+            if (isReorderDrag(event) && row.getIndex() != draggedIndex(event)) {
+                row.setStyle("-fx-background-color: #dcdcdc;");
             }
         });
 
@@ -84,47 +72,45 @@ public class ReorderableTrackRowFactory implements Callback<TableView<Track>, Ta
         });
 
         row.setOnDragDropped(event -> {
-            if (isReorderMode.getAsBoolean() && event.getDragboard().hasString()) {
-                int draggedIndex = Integer.parseInt(event.getDragboard().getString());
-                int dropIndex = row.isEmpty()
-                        ? tv.getItems().size()
-                        : row.getIndex() + (draggedIndex < row.getIndex() ? 1 : 0);
-
-                if (draggedIndex == dropIndex) {
-                    event.setDropCompleted(true);
-                    event.consume();
-                    return;
-                }
-
-                Playlist currentPlaylist = currentPlaylistProvider.get();
-                if (currentPlaylist instanceof ManualPlaylist) {
-                    Track oldTrack = PlaybackManager.getInstance().getCurrentTrack();
-
-                    ((ManualPlaylist) currentPlaylist).moveElement(draggedIndex, dropIndex);
-                    Library.getInstance().notifyObservers();
-
-                    Track newTrack = PlaybackManager.getInstance().getCurrentTrack();
-                    if (oldTrack != null && newTrack != null && !oldTrack.equals(newTrack)) {
-                        PlaybackManager.getInstance().forcePlayCurrent();
-                        if (onDropCompleted != null) {
-                            onDropCompleted.run();
-                        }
-                    }
-                }
-                event.setDropCompleted(true);
-                event.consume();
-            }
-        });
-
-        row.setOnMousePressed(event -> {
-            if (row.isEmpty() || row.getItem() == null) {
+            if (!isReorderDrag(event)) {
                 return;
             }
-            if (event.getButton() == javafx.scene.input.MouseButton.SECONDARY) {
-                tv.getSelectionModel().select(row.getItem());
+            int from = draggedIndex(event);
+            int to = row.isEmpty()
+                    ? table.getItems().size()
+                    : row.getIndex() + (from < row.getIndex() ? 1 : 0);
+            if (from != to) {
+                move(from, to);
             }
+            event.setDropCompleted(true);
+            event.consume();
         });
 
         return row;
+    }
+
+    private boolean isReorderDrag(DragEvent event) {
+        return isReorderMode.getAsBoolean() && event.getDragboard().hasString();
+    }
+
+    private static int draggedIndex(DragEvent event) {
+        return Integer.parseInt(event.getDragboard().getString());
+    }
+
+    private void move(int from, int to) {
+        if (currentPlaylistProvider.get() instanceof ManualPlaylist playlist) {
+            PlaybackManager manager = PlaybackManager.getInstance();
+            Track before = manager.getCurrentTrack();
+
+            playlist.moveElement(from, to);
+            Library.getInstance().notifyObservers();
+
+            // Se nella posizione corrente c'è ora un altro brano, va riavviata la riproduzione
+            Track after = manager.getCurrentTrack();
+            if (before != null && after != null && !before.equals(after)) {
+                manager.forcePlayCurrent();
+                onPlaybackChanged.run();
+            }
+        }
     }
 }

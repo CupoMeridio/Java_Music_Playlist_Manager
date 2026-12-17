@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -17,11 +16,8 @@ import java.util.UUID;
  * Contiene i metadati audio (titolo, artista, album, durata, genere, anno, tag, conteggio riproduzioni)
  * ed implementa {@link Playable} per l'inserimento in coda e {@link Subject} per la notifica dei cambiamenti.
  */
-public final class Track implements Playable, Subject {
-    
-    @JsonIgnore
-    private final List<Observer> observers = new ArrayList<>();
-    
+public final class Track extends AbstractSubject implements Playable {
+        
     private final String id;
     
     private String title;
@@ -67,7 +63,7 @@ public final class Track implements Playable, Subject {
     }
     
     public Track(String title, String author, String album, int duration, String genre, Integer year, String filePath) {
-        this(UUID.randomUUID().toString(), title, author, album, duration, genre, year, filePath,
+        this(null, title, author, album, duration, genre, year, filePath,
                 new LinkedHashSet<>(), 0);
     }
 
@@ -142,39 +138,27 @@ public final class Track implements Playable, Subject {
     }
 
     public void setAuthor(String author) {
-        if (author == null || author.trim().isEmpty()) {
-            this.author = "Sconosciuto";
-        } else {
-            this.author = author.trim();
-        }
+        this.author = trimOrDefault(author, "Sconosciuto");
         notifyObservers();
     }
 
     public void setAlbum(String album) {
-        if (album == null || album.trim().isEmpty()) {
-            this.album = "Sconosciuto";
-        } else {
-            this.album = album.trim();
-        }
+        this.album = trimOrDefault(album, "Sconosciuto");
         notifyObservers();
     }
 
     public void setDuration(int duration) {
-        if (duration < 0) {
-            this.duration = 0;
-        } else {
-            this.duration = duration;
-        }
+        this.duration = Math.max(0, duration);
         notifyObservers();
     }
 
     public void setGenre(String genre) {
-        if (genre == null || genre.trim().isEmpty()) {
-            this.genre = "Generico";
-        } else {
-            this.genre = genre.trim();
-        }
+        this.genre = trimOrDefault(genre, "Generico");
         notifyObservers();
+    }
+
+    private static String trimOrDefault(String value, String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value.trim();
     }
 
     public void setYear(Integer year) {
@@ -201,25 +185,6 @@ public final class Track implements Playable, Subject {
         notifyObservers();
     }
     
-    @Override
-    public void attach(Observer observer) {
-        if (!observers.contains(observer)) {
-            observers.add(observer);
-        }
-    }
-
-    @Override
-    public void detach(Observer observer) {
-        observers.remove(observer);
-    }
-
-    @Override
-    public void notifyObservers() {
-        for (Observer observer : observers) {
-            observer.update();
-        }
-    }
-
     @Override
     @JsonIgnore
     public List<Track> getTracks() {

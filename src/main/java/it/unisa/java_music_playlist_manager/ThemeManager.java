@@ -25,6 +25,10 @@ public class ThemeManager {
 
     private static ThemeManager instance;
 
+    /** Fogli di stile di ogni tema, nell'ordine di caricamento. */
+    private static final java.util.List<String> STYLESHEETS =
+            java.util.List.of("primaryview", "player", "sidebar", "home", "addtrack");
+
     /** Cartella di salvataggio preferenze (stessa della libreria) */
     private static final String PREFS_PATH = "salvataggio/theme.properties";
     private static final String PREFS_KEY = "activeTheme";
@@ -61,69 +65,22 @@ public class ThemeManager {
 
     /** Registra tutti i temi disponibili. */
     private void registerThemes() {
-        themes.put("Neo-Pop Brutal", new String[] {
-            "/styles/themes/neo-pop-brutal/primaryview.css",
-            "/styles/themes/neo-pop-brutal/player.css",
-            "/styles/themes/neo-pop-brutal/sidebar.css",
-            "/styles/themes/neo-pop-brutal/home.css",
-            "/styles/themes/neo-pop-brutal/addtrack.css"
-        });
-        themes.put("Phantom Thief", new String[] {
-            "/styles/themes/phantom-thief/primaryview.css",
-            "/styles/themes/phantom-thief/player.css",
-            "/styles/themes/phantom-thief/sidebar.css",
-            "/styles/themes/phantom-thief/home.css",
-            "/styles/themes/phantom-thief/addtrack.css"
-        });
-        themes.put("Braun Retro-HiFi", new String[] {
-            "/styles/themes/braun-retro-hifi/primaryview.css",
-            "/styles/themes/braun-retro-hifi/player.css",
-            "/styles/themes/braun-retro-hifi/sidebar.css",
-            "/styles/themes/braun-retro-hifi/home.css",
-            "/styles/themes/braun-retro-hifi/addtrack.css"
-        });
-        themes.put("Playful Bento Box", new String[] {
-            "/styles/themes/playful-bento-box/primaryview.css",
-            "/styles/themes/playful-bento-box/player.css",
-            "/styles/themes/playful-bento-box/sidebar.css",
-            "/styles/themes/playful-bento-box/home.css",
-            "/styles/themes/playful-bento-box/addtrack.css"
-        });
-        themes.put("Swiss Bauhaus", new String[] {
-            "/styles/themes/swiss-bauhaus/primaryview.css",
-            "/styles/themes/swiss-bauhaus/player.css",
-            "/styles/themes/swiss-bauhaus/sidebar.css",
-            "/styles/themes/swiss-bauhaus/home.css",
-            "/styles/themes/swiss-bauhaus/addtrack.css"
-        });
-        themes.put("Terminal ASCII (Light Mode)", new String[] {
-            "/styles/themes/terminal-ascii-light/primaryview.css",
-            "/styles/themes/terminal-ascii-light/player.css",
-            "/styles/themes/terminal-ascii-light/sidebar.css",
-            "/styles/themes/terminal-ascii-light/home.css",
-            "/styles/themes/terminal-ascii-light/addtrack.css"
-        });
-        themes.put("Terminal ASCII (Dark Mode)", new String[] {
-            "/styles/themes/terminal-ascii-dark/primaryview.css",
-            "/styles/themes/terminal-ascii-dark/player.css",
-            "/styles/themes/terminal-ascii-dark/sidebar.css",
-            "/styles/themes/terminal-ascii-dark/home.css",
-            "/styles/themes/terminal-ascii-dark/addtrack.css"
-        });
-        themes.put("Pastel Kawaii", new String[] {
-            "/styles/themes/pastel-kawaii/primaryview.css",
-            "/styles/themes/pastel-kawaii/player.css",
-            "/styles/themes/pastel-kawaii/sidebar.css",
-            "/styles/themes/pastel-kawaii/home.css",
-            "/styles/themes/pastel-kawaii/addtrack.css"
-        });
-        themes.put("Vaporwave Sunset", new String[] {
-            "/styles/themes/vaporwave-sunset/primaryview.css",
-            "/styles/themes/vaporwave-sunset/player.css",
-            "/styles/themes/vaporwave-sunset/sidebar.css",
-            "/styles/themes/vaporwave-sunset/home.css",
-            "/styles/themes/vaporwave-sunset/addtrack.css"
-        });
+        registerTheme("Neo-Pop Brutal", "neo-pop-brutal");
+        registerTheme("Phantom Thief", "phantom-thief");
+        registerTheme("Braun Retro-HiFi", "braun-retro-hifi");
+        registerTheme("Playful Bento Box", "playful-bento-box");
+        registerTheme("Swiss Bauhaus", "swiss-bauhaus");
+        registerTheme("Terminal ASCII (Light Mode)", "terminal-ascii-light");
+        registerTheme("Terminal ASCII (Dark Mode)", "terminal-ascii-dark");
+        registerTheme("Pastel Kawaii", "pastel-kawaii");
+        registerTheme("Vaporwave Sunset", "vaporwave-sunset");
+    }
+
+    /** Ogni tema ha gli stessi fogli di stile nella propria cartella. */
+    private void registerTheme(String name, String folder) {
+        themes.put(name, STYLESHEETS.stream()
+                .map(sheet -> "/styles/themes/" + folder + "/" + sheet + ".css")
+                .toArray(String[]::new));
     }
 
     /** Restituisce i nomi di tutti i temi disponibili. */
